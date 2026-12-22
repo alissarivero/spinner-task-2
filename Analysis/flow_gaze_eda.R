@@ -258,16 +258,22 @@ gaze <- data %>%
     row_type == "gaze", main_task, !is_test,
     !is.na(gaze_x), !is.na(gaze_y),
     !is.na(round), !is.na(spinner_type)
-  ) %>%
+  )
+if (!"holding" %in% names(gaze)) gaze$holding <- 0
+gaze <- gaze %>%
   mutate(
     wx = gaze_x_norm,
     wy = gaze_y_norm,
-    on_task = (on_needle == 1) | (on_wheel == 1)
+    on_task = (on_needle == 1) | (on_wheel == 1),
+    holding = coalesce(holding, 0),
+    is_hold = holding == 1,
+    is_spin = spinning == 1,
+    is_idle = !is_hold & !is_spin
   )
 
-# longest / mean on-needle dwell (ms) while spinning
+# longest / mean on-needle dwell (ms) while spinning (coast after release)
 dwell <- gaze %>%
-  filter(spinning == 1) %>%
+  filter(is_spin) %>%
   arrange(session_id, round, t) %>%
   group_by(session_id, participant_id, round, spinner_type) %>%
   mutate(
@@ -285,9 +291,9 @@ dwell <- gaze %>%
     .groups = "drop"
   )
 
-# sample-to-sample motion while spinning
+# sample-to-sample motion while spinning (coast)
 jump <- gaze %>%
-  filter(spinning == 1) %>%
+  filter(is_spin) %>%
   arrange(session_id, round, t) %>%
   group_by(session_id, participant_id, round, spinner_type) %>%
   mutate(
@@ -304,7 +310,7 @@ jump <- gaze %>%
 
 # charge (hold) vs coast, and last 400 ms before land
 epoch <- gaze %>%
-  filter(spinning == 1) %>%
+  filter(is_hold | is_spin) %>%
   left_join(
     spins %>%
       select(session_id, round, spin_index,
@@ -373,24 +379,29 @@ shape_win <- gaze %>%
   ) %>%
   mutate(shape_approach = dist_shape_0_200 - dist_shape_400_800)
 
-# spatial concentration + AOI while spinning / idle
+# spatial concentration + AOI while holding / spinning (coast) / idle
 aoi <- gaze %>%
   group_by(session_id, participant_id, round, spinner_type) %>%
   summarise(
     n_gaze = n(),
-    n_spin = sum(spinning == 1, na.rm = TRUE),
-    prop_needle_spin = finite_mean(on_needle[spinning == 1] == 1),
-    prop_wheel_spin = finite_mean(on_wheel[spinning == 1] == 1),
-    prop_off_spin = finite_mean(on_task[spinning == 1] == 0),
-    mean_dist_needle_spin = finite_mean(dist_needle[spinning == 1]),
-    med_dist_needle_spin = finite_med(dist_needle[spinning == 1]),
-    sd_wx_spin = finite_sd(wx[spinning == 1]),
-    sd_wy_spin = finite_sd(wy[spinning == 1]),
-    mean_wy_spin = finite_mean(wy[spinning == 1]),
-    prop_needle_idle = finite_mean(on_needle[is.na(spinning) | spinning != 1] == 1),
+    n_hold = sum(is_hold, na.rm = TRUE),
+    n_spin = sum(is_spin, na.rm = TRUE),
+    prop_needle_hold = finite_mean(on_needle[is_hold] == 1),
+    prop_wheel_hold = finite_mean(on_wheel[is_hold] == 1),
+    prop_off_hold = finite_mean(on_task[is_hold] == 0),
+    mean_dist_needle_hold = finite_mean(dist_needle[is_hold]),
+    prop_needle_spin = finite_mean(on_needle[is_spin] == 1),
+    prop_wheel_spin = finite_mean(on_wheel[is_spin] == 1),
+    prop_off_spin = finite_mean(on_task[is_spin] == 0),
+    mean_dist_needle_spin = finite_mean(dist_needle[is_spin]),
+    med_dist_needle_spin = finite_med(dist_needle[is_spin]),
+    sd_wx_spin = finite_sd(wx[is_spin]),
+    sd_wy_spin = finite_sd(wy[is_spin]),
+    mean_wy_spin = finite_mean(wy[is_spin]),
+    prop_needle_idle = finite_mean(on_needle[is_idle] == 1),
     spatial_entropy = {
-      xx <- wx[spinning == 1]
-      yy <- wy[spinning == 1]
+      xx <- wx[is_spin]
+      yy <- wy[is_spin]
       ok <- is.finite(xx) & is.finite(yy)
       if (sum(ok) < 20) {
         NA_real_
@@ -406,13 +417,14 @@ aoi <- gaze %>%
   ) %>%
   mutate(
     gaze_spread = sqrt(sd_wx_spin^2 + sd_wy_spin^2),
+    prop_needle_hold_minus_idle = prop_needle_hold - prop_needle_idle,
     prop_needle_spin_minus_idle = prop_needle_spin - prop_needle_idle
   )
 
-# Wu-style constructs from the raw stream (spinning samples for I-DT / saccades;
+# Wu-style constructs from the raw stream (spinning/coast samples for I-DT / saccades;
 # all wheel samples for the gap / face-loss proxy).
 spin_g <- gaze %>%
-  filter(spinning == 1) %>%
+  filter(is_spin) %>%
   arrange(session_id, participant_id, round, t)
 
 idt_by_wheel <- function(D) {
@@ -583,13 +595,18 @@ feat <- aoi %>%
   ungroup()
 
 labels <- c(
-  prop_needle_spin = "Needle AOI while spinning",
-  prop_wheel_spin = "Wheel AOI while spinning",
-  prop_off_spin = "Off needle+wheel while spinning",
-  mean_dist_needle_spin = "Mean distance to needle (spin)",
-  med_dist_needle_spin = "Median distance to needle (spin)",
+  prop_needle_hold = "Needle AOI while holding",
+  prop_wheel_hold = "Wheel AOI while holding",
+  prop_off_hold = "Off needle+wheel while holding",
+  mean_dist_needle_hold = "Mean distance to needle (hold)",
+  prop_needle_hold_minus_idle = "Needle AOI holding minus idle",
+  prop_needle_spin = "Needle AOI while spinning (coast)",
+  prop_wheel_spin = "Wheel AOI while spinning (coast)",
+  prop_off_spin = "Off needle+wheel while spinning (coast)",
+  mean_dist_needle_spin = "Mean distance to needle (spin/coast)",
+  med_dist_needle_spin = "Median distance to needle (spin/coast)",
   gaze_spread = "Gaze spread (SD of viewport-normalized x,y)",
-  spatial_entropy = "Spatial entropy of spinning gaze",
+  spatial_entropy = "Spatial entropy of spinning (coast) gaze",
   mean_wy_spin = "Mean vertical position (0 top, 1 bottom)",
   mean_jump_px = "Mean sample-to-sample jump (px)",
   med_jump_px = "Median sample-to-sample jump (px)",
@@ -609,7 +626,7 @@ labels <- c(
   prop_near_shape_400 = "Near-shape in first 400 ms after onset",
   shape_approach = "Shape approach (0–200 minus 400–800 ms)",
   prop_needle_idle = "Needle AOI while idle",
-  prop_needle_spin_minus_idle = "Needle AOI spinning minus idle",
+  prop_needle_spin_minus_idle = "Needle AOI spinning (coast) minus idle",
   n_gaze = "Number of gaze samples",
   n_fixations = "I-DT fixations (D=48 px)",
   mean_fix_dur_ms = "Mean I-DT fixation duration (ms)",

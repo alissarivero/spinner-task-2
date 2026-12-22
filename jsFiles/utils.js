@@ -106,7 +106,7 @@ const CSV_COLUMNS = ["row_type"].concat(
     ["shape_index", "shape", "shape_x", "shape_y", "shape_x_norm", "shape_y_norm", "shape_size",
      "t_on", "t_off", "spins_landed", "shape_trigger", "shape_jitter_ms", "shape_cut_short"],
     ["t", "gaze_x", "gaze_y", "gaze_x_norm", "gaze_y_norm", "dist_needle", "on_needle", "on_wheel",
-     "spinning", "shape_visible", "ms_from_onset", "dist_shape"],
+     "holding", "spinning", "shape_visible", "ms_from_onset", "dist_shape"],
     ["face_ok", "blink_l", "blink_r", "ear_l", "ear_r",
      "iris_d_px_l", "iris_d_px_r", "head_dist_rel",
      "pupil_d_px_l", "pupil_d_px_r", "pupil_iris_l", "pupil_iris_r"],
@@ -331,9 +331,23 @@ const eventRows = (trial) => {
             row.on_wheel = dist(g.x, g.y, layout.wheel_x, layout.wheel_y) <= layout.wheel_r ? 1 : 0;
         }
 
-        const spinIdx = spins.findIndex((s) => g.t >= s.t_start && g.t <= (s.t_land != null ? s.t_land : Infinity));
-        row.spinning = spinIdx >= 0 ? 1 : 0;
-        if (spinIdx >= 0) row.spin_index = spinIdx + 1;
+        const spinIdx = spins.findIndex((s) => {
+            if (g.t < s.t_start) return false;
+            if (s.t_land != null && g.t > s.t_land) return false;
+            return true;
+        });
+        row.holding = 0;
+        row.spinning = 0;
+        if (spinIdx >= 0) {
+            row.spin_index = spinIdx + 1;
+            const s = spins[spinIdx];
+            const released = s.t_release != null;
+            if (released && g.t >= s.t_release) {
+                row.spinning = 1;
+            } else {
+                row.holding = 1;
+            }
+        }
 
         // a sample belongs to a shape from the previous shape's hide until this one hides
         const shapeIdx = shapes.findIndex((d) => g.t <= (d.t_off != null ? d.t_off : Infinity));

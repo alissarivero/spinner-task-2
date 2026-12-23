@@ -56,10 +56,11 @@ const fileTimestamp = (d = new Date()) => {
 
 /*
  * Session CSV: one event per row, identified by row_type.
- *   trial - one per screen (answers; wheel screens add score and needle/wheel geometry)
+ *   trial - one per screen (answers; wheel screens add score and needle/wheel/tank geometry)
  *   spin  - one per rotation of a wheel
  *   shape - one per distractor shape shown during a wheel (shape_trigger = the
- *           spin event that showed it; shape_cut_short = replaced before its time)
+ *           spin event that showed it; shape_cut_short = replaced before its time;
+ *           looked = 1 if any gaze sample landed on the shape while it was visible)
  *   gaze  - one per WebGazer sample on a wheel
  *   iris  - one per Face Landmarker sample (blink, iris size, pupil/iris)
  * Spin, shape, and gaze times are ms on that trial's webgazer_data clock.
@@ -72,6 +73,7 @@ const fileTimestamp = (d = new Date()) => {
 const LAYOUT_FIELDS = [
     "viewport_w", "viewport_h",
     "needle_x", "needle_y", "needle_w", "needle_h", "wheel_x", "wheel_y", "wheel_r",
+    "tank_x", "tank_y", "tank_w", "tank_h",
 ];
 const CSV_TRIAL_FIELDS = [
     // identity
@@ -104,9 +106,10 @@ const CSV_COLUMNS = ["row_type"].concat(
     ["spin_index", "t_start", "t_release", "t_land", "hold_ms", "outcome",
      "edge_dist_deg", "wedge_pos", "near_edge", "neighbor_outcome", "resumed"],
     ["shape_index", "shape", "shape_x", "shape_y", "shape_x_norm", "shape_y_norm", "shape_size",
-     "t_on", "t_off", "spins_landed", "shape_trigger", "shape_jitter_ms", "shape_cut_short"],
+     "t_on", "t_off", "spins_landed", "shape_trigger", "shape_jitter_ms", "shape_cut_short",
+     "looked"],
     ["t", "gaze_x", "gaze_y", "gaze_x_norm", "gaze_y_norm", "dist_needle", "on_needle", "on_wheel",
-     "holding", "spinning", "shape_visible", "ms_from_onset", "dist_shape"],
+     "holding", "spinning", "shape_visible", "ms_from_onset", "dist_shape", "on_shape"],
     ["face_ok", "blink_l", "blink_r", "ear_l", "ear_r",
      "iris_d_px_l", "iris_d_px_r", "head_dist_rel",
      "pupil_d_px_l", "pupil_d_px_r", "pupil_iris_l", "pupil_iris_r"],
@@ -240,6 +243,8 @@ const norm = (value, size) => (size ? Math.round((value / size) * 10000) / 10000
 
 // gaze within this many px of the needle box still counts as on the needle
 const NEEDLE_PAD = 24;
+// gaze within this many px of a distractor circle still counts as looking at it
+const SHAPE_PAD = 24;
 
 const csvCell = (value) => {
     if (value === undefined || value === null) return '""';
@@ -310,14 +315,15 @@ const eventRows = (trial) => {
     });
 
     const dist = (x1, y1, x2, y2) => Math.round(Math.hypot(x1 - x2, y1 - y2));
+    const lookedByShape = shapes.map(() => 0);
+    const hasGaze = Array.isArray(trial.webgazer_data) && trial.webgazer_data.length > 0;
 
     (trial.webgazer_data || []).forEach((g) => {
         const row = Object.assign({ row_type: "gaze" }, base, { t: g.t, gaze_x: g.x, gaze_y: g.y });
         const layout = layoutAt(layouts, g.t);
 
         if (layout) {
-            row.viewport_w = layout.viewport_w;
-            row.viewport_h = layout.viewport_h;
+            LAYOUT_FIELDS.forEach((key) => { row[key] = layout[key]; });
             row.gaze_x_norm = norm(g.x, layout.viewport_w);
             row.gaze_y_norm = norm(g.y, layout.viewport_h);
         }
@@ -358,9 +364,18 @@ const eventRows = (trial) => {
             row.shape_visible = g.t >= d.t_on && g.t <= (d.t_off != null ? d.t_off : Infinity) ? 1 : 0;
             row.ms_from_onset = g.t - d.t_on;
             row.dist_shape = dist(g.x, g.y, d.x, d.y);
+            const hitR = (d.size || 0) / 2 + SHAPE_PAD;
+            row.on_shape = row.shape_visible && row.dist_shape <= hitR ? 1 : 0;
+            if (row.on_shape) lookedByShape[shapeIdx] = 1;
         }
         rows.push(row);
     });
+
+    if (hasGaze) {
+        rows.forEach((row) => {
+            if (row.row_type === "shape") row.looked = lookedByShape[row.shape_index - 1];
+        });
+    }
 
     (trial.iris_data || []).forEach((s) => {
         rows.push(Object.assign({ row_type: "iris" }, base, s));
@@ -1082,9 +1097,9 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
     return Math.round(ts - start);
   };
 
-  // Where the needle and wheel are depends on window size, zoom, scrolling, and
-  // the fish tank beside the wheel, so the layout is re-measured and a
-  // new entry is logged (with its time) whenever any of it changes.
+  // Where the needle, wheel, and tank are depends on window size, zoom,
+  // scrolling, and the fish tank beside the wheel, so the layout is
+  // re-measured and a new entry is logged (with its time) whenever any of it changes.
   // needle: #spin is a zero-size anchor on the rim; its red ::after flapper is
   // rotated 180deg about that anchor, so it hangs straight down from it
   if (!Array.isArray(spinnerData.layouts)) {
@@ -1109,6 +1124,14 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
     layout.wheel_x = Math.round(box.left + box.width / 2);
     layout.wheel_y = Math.round(box.top + box.height / 2);
     layout.wheel_r = Math.round((canvas.offsetWidth / 2) * ((drawRadius + rimWidth / 2) / rad));
+    const tank = document.getElementById("fish-tank");
+    if (tank) {
+      const tankBox = tank.getBoundingClientRect();
+      layout.tank_x = Math.round(tankBox.left + tankBox.width / 2);
+      layout.tank_y = Math.round(tankBox.top + tankBox.height / 2);
+      layout.tank_w = Math.round(tankBox.width);
+      layout.tank_h = Math.round(tankBox.height);
+    }
 
     const last = spinnerData.layouts[spinnerData.layouts.length - 1];
     if (last && LAYOUT_FIELDS.every((key) => last[key] === layout[key])) return;

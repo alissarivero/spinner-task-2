@@ -1001,7 +1001,7 @@ const exp = (function() {
     const fishGroupHtml = (count, iconClass) =>
         `<span class="prize-fish-group prize-fish-group-${count}">` +
         Array.from({ length: count }, () =>
-            `<img src="./img/cartoon-fish.png" alt="" class="${iconClass}" />`
+            `<img src="./img/goldfish.png" alt="" class="${iconClass}" />`
         ).join("") +
         `</span>`;
 

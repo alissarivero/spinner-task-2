@@ -577,8 +577,8 @@ const speakTrainingSound = (sound) => {
     window.speechSynthesis.speak(utter);
 };
 
-const GOLDFISH_SRC = "./img/cartoon-fish.png";
-const FISH_ASPECT = 1900 / 2204;
+const GOLDFISH_SRC = "./img/goldfish.png";
+const FISH_ASPECT = 252 / 480;
 const goldfishImage = { img: null };
 
 const preloadGoldfish = () => {
@@ -607,7 +607,7 @@ const drawWedgePrize = (ctx, count, midAng, arc, drawRadius, canvasSize, highlig
   const img = goldfishImage.img;
   if (!count || !img || !img.complete || img.naturalWidth <= 0) return;
 
-  const fishW = canvasSize * 0.078;
+  const fishW = canvasSize * 0.092;
   const fishH = fishW * (img.naturalHeight / img.naturalWidth);
   const fishR = drawRadius * 0.85;
   const margin = 0.16;

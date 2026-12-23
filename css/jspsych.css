@@ -656,7 +656,7 @@ html:-webkit-full-screen body {
   content: '';
   position: absolute;
   left: 50%;
-  bottom: 0;
+  bottom: -10px;
   width: 62%;
   height: 24px;
   transform: translateX(-50%);
@@ -771,10 +771,10 @@ html:-webkit-full-screen body {
 
 .fish-tank {
   position: relative;
-  width: min(420px, 38vw);
+  width: min(560px, 50vw);
   aspect-ratio: 1440 / 810;
   height: auto;
-  margin: 0 0 calc(min(420px, 38vw) * -27 / 1440);
+  margin: 0 0 calc(min(560px, 50vw) * -27 / 1440);
   flex: 0 0 auto;
   background: url("../img/empty tank.svg") center / 100% 100% no-repeat;
   box-sizing: border-box;
@@ -895,13 +895,13 @@ html:-webkit-full-screen body {
 .prize-fish-icon {
   display: block;
   width: 46px;
-  height: 40px;
+  height: 24px;
   object-fit: contain;
 }
 
 .prize-fish-group-1 .prize-fish-icon {
   width: 72px;
-  height: 62px;
+  height: 38px;
 }
 
 .fish-choice-group {
@@ -916,7 +916,7 @@ html:-webkit-full-screen body {
 
 .fish-choice-group .prize-fish-icon {
   width: 52px;
-  height: 45px;
+  height: 28px;
 }
 
 .prize-face-label {

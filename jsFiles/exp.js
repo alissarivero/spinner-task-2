@@ -393,7 +393,7 @@ const exp = (function() {
     const focusLabels = [
         "Really Not Focused",
         "Not Focused",
-        "Okay",
+        "Sort of Focused",
         "Focused",
         "Really Focused",
     ];
@@ -569,8 +569,8 @@ const exp = (function() {
                 return "You are really not focused";
             case "Not Focused":
                 return "You are not focused";
-            case "Okay":
-                return "You feel okay";
+            case "Sort of Focused":
+                return "You are sort of focused";
             case "Focused":
                 return "You are focused";
             case "Really Focused":
@@ -942,7 +942,7 @@ const exp = (function() {
 
     const focusCompareItems = [
         { left: 4, right: 1, question: 1 }, // Really Focused vs Not Focused
-        { left: 0, right: 2, question: 2 }, // Really Not Focused vs Okay
+        { left: 0, right: 2, question: 2 }, // Really Not Focused vs Sort of Focused
     ];
 
     p.focusTraining = {
@@ -952,6 +952,7 @@ const exp = (function() {
                 stimulus: `<div class="parent">
                     <p><strong>Now I want to show you these brains.</strong></p>
                     <p>You can use them to tell me how focused you are.</p>
+                    <p>Focus means you are paying a lot of attention to one thing at a time and you aren't getting distracted.</p>
                     <p><img src="./img/focus_person.png" alt="" class="focus-person-img" /></p>
                 </div>`,
                 choices: ["Continue"],

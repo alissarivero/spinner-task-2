@@ -754,14 +754,15 @@ const exp = (function() {
         onLoad,
         scoreChosen,
         prompt = "Which face is better?",
+        showQuestionNumber = true,
     }) => {
         let lastCorrect = false;
         let attempt = 0;
 
         const compare = {
             type: jsPsychHtmlButtonResponse,
-            stimulus: `<div class='parent face-compare'>
-                <p><strong>Question ${question}: ${prompt}</strong></p>
+            stimulus: `<div class='parent face-compare train-prompt'>
+                <p><strong>${showQuestionNumber ? `Question ${question}: ${prompt}` : prompt}</strong></p>
             </div>`,
             choices,
             button_html: buttonHtml,
@@ -875,7 +876,7 @@ const exp = (function() {
             {
                 type: jsPsychHtmlButtonResponse,
                 stimulus: `<div class="parent">
-                    <p><strong>Before we play the game, I want to show you these faces.</strong></p>
+                    <p><strong>First, I want to show you these faces.</strong></p>
                     <p>You can use these faces to tell me how much you like something.</p>
                 </div>`,
                 choices: ["Continue"],
@@ -1083,6 +1084,227 @@ const exp = (function() {
         post_trial_gap: 800,
         data: { phase: "spin_practice" },
     };
+
+    const sliceCanvasHtml = (id, count) =>
+        `<canvas id="${id}" class="train-slice" width="280" height="280" data-slice-count="${count}"></canvas>`;
+
+    const paintSliceCanvases = (root = document) => {
+        root.querySelectorAll("canvas[data-slice-count]").forEach((canvas) => {
+            drawSlicePreview(canvas, Number(canvas.getAttribute("data-slice-count")));
+        });
+    };
+
+    const makeTrainPage = (phase, html) => ({
+        type: jsPsychHtmlButtonResponse,
+        stimulus: `<div class="parent train-stage train-prompt">${html}</div>`,
+        choices: ["Continue"],
+        data: { phase },
+        on_load: function() {
+            paintSliceCanvases();
+            const wheel = document.getElementById("train-wheel-preview");
+            if (wheel) {
+                drawWheelPreview(wheel, [
+                    { value: 1, color: "#ffffff" },
+                    { value: 2, color: "#ffffff" },
+                    { value: 4, color: "#ffffff" },
+                    { value: 5, color: "#ffffff" },
+                ]);
+            }
+        },
+        post_trial_gap: 400,
+    });
+
+    p.tankTraining = makeTrainPage(
+        "tank_training",
+        `<p><strong>Look! You have an empty tank, see?</strong></p>
+         <p>You'll need some fish for your tank. The more fish, the better!</p>
+         <img src="./img/empty tank.svg" alt="Empty fish tank" class="train-tank" />`
+    );
+
+    p.spinLearnIntro = makeTrainPage(
+        "spin_learn_intro",
+        `<p><strong>You can get fish by spinning wheels.</strong></p>
+         <p>Let's learn how to spin a wheel!</p>
+         <canvas id="train-wheel-preview" class="train-wheel" width="320" height="320"></canvas>`
+    );
+
+    p.sliceIntro = makeTrainPage(
+        "slice_intro",
+        `<p><strong>Each wheel you will spin has slices.</strong></p>
+         <p>Each slice has a different number of fish.</p>
+         <canvas id="train-wheel-preview" class="train-wheel" width="320" height="320"></canvas>`
+    );
+
+    p.sliceReveal = {
+        type: jsPsychHtmlKeyboardResponse,
+        stimulus: `<div class="parent train-stage train-prompt">
+                <p id="slice-reveal-text"><strong>Some slices have one fish.</strong></p>
+            </div>
+            <div id="slice-reveal-row" class="slice-teach-row"></div>
+            <div class="scale-teach-next-wrap">
+                <button type="button" id="slice-reveal-next" class="jspsych-btn thumbs-teach-next-btn">Next</button>
+            </div>`,
+        choices: "NO_KEYS",
+        response_ends_trial: false,
+        data: { phase: "slice_reveal" },
+        on_load: function() {
+            const labels = ["one fish", "two fish", "three fish", "four fish", "five fish"];
+            let revealed = 1;
+            const row = document.getElementById("slice-reveal-row");
+            const text = document.getElementById("slice-reveal-text");
+            const nextBtn = document.getElementById("slice-reveal-next");
+            if (!row || !text || !nextBtn) return;
+
+            const render = () => {
+                row.innerHTML = "";
+                for (let n = 1; n <= revealed; n++) {
+                    const card = document.createElement("div");
+                    card.className = "slice-card";
+                    card.innerHTML = sliceCanvasHtml(`slice-reveal-${n}`, n) +
+                        `<span class="slice-card-label">${n} fish</span>`;
+                    row.appendChild(card);
+                }
+                paintSliceCanvases(row);
+                if (revealed === 1) {
+                    text.innerHTML = "<strong>Some slices have one fish.</strong>";
+                } else if (revealed < 5) {
+                    text.innerHTML = `<strong>Some have ${labels[revealed - 1]}.</strong>`;
+                } else {
+                    text.innerHTML = "<strong>Some have five fish.</strong>";
+                }
+                nextBtn.textContent = revealed >= 5 ? "Continue" : "Next";
+            };
+
+            render();
+            nextBtn.addEventListener("click", () => {
+                if (revealed >= 5) {
+                    jsPsych.finishTrial({ phase: "slice_reveal" });
+                    return;
+                }
+                revealed += 1;
+                render();
+            });
+        },
+        post_trial_gap: 400,
+    };
+
+    const sliceChoiceBtn = (count, canvasId) =>
+        `<button class="jspsych-btn slice-choice-btn" type="button">` +
+        sliceCanvasHtml(canvasId, count) +
+        `</button>`;
+
+    const sliceBetterItems = [
+        { left: 2, right: 5, question: 1 },
+        { left: 4, right: 1, question: 2 },
+    ];
+
+    p.sliceBetter = {
+        timeline: sliceBetterItems.map((q) => makeCompareCheck({
+            question: q.question,
+            left: q.left,
+            right: q.right,
+            choices: [String(q.left), String(q.right)],
+            buttonHtml: [
+                sliceChoiceBtn(q.left, `slice-better-${q.question}-left`),
+                sliceChoiceBtn(q.right, `slice-better-${q.question}-right`),
+            ],
+            dataExtra: { phase: "slice_better" },
+            feedbackPhase: "slice_better_feedback",
+            prompt: "Which slice is better?",
+            showQuestionNumber: false,
+            onLoad: function() {
+                const group = document.getElementById("jspsych-html-button-response-btngroup");
+                if (group) group.classList.add("slice-choice-row");
+                paintSliceCanvases();
+            },
+            scoreChosen: (response) => {
+                const chosen = [q.left, q.right][response];
+                return {
+                    chosen_face: chosen,
+                    correct: chosen === Math.max(q.left, q.right),
+                };
+            },
+        })),
+    };
+
+    const makeSameSliceCheck = ({ question, left, right, same }) => {
+        let lastCorrect = false;
+        let attempt = 0;
+        const compare = {
+            type: jsPsychHtmlButtonResponse,
+            stimulus: `<div class="parent train-stage train-prompt face-compare">
+                    <p><strong>Are these two slices the same?</strong></p>
+                    <div class="slice-compare-row">
+                        <div class="slice-card">${sliceCanvasHtml(`slice-same-${question}-left`, left)}</div>
+                        <div class="slice-card">${sliceCanvasHtml(`slice-same-${question}-right`, right)}</div>
+                    </div>
+                </div>`,
+            choices: ["Yes", "No"],
+            button_html: [
+                `<button class="jspsych-btn same-diff-btn" type="button">%choice%</button>`,
+                `<button class="jspsych-btn same-diff-btn" type="button">%choice%</button>`,
+            ],
+            data: {
+                phase: "slice_same",
+                training_question: question,
+                left_fish: left,
+                right_fish: right,
+            },
+            on_load: function() {
+                lastCorrect = false;
+                const group = document.getElementById("jspsych-html-button-response-btngroup");
+                if (group) group.classList.add("same-diff-row");
+                paintSliceCanvases();
+            },
+            on_finish: function(data) {
+                attempt += 1;
+                const saidSame = data.response === 0;
+                data.correct = saidSame === same;
+                data.attempt = attempt;
+                lastCorrect = data.correct;
+            },
+            post_trial_gap: 300,
+        };
+        const feedback = {
+            type: jsPsychHtmlButtonResponse,
+            stimulus: function() {
+                const msg = lastCorrect ? "Correct!" : "That's not quite right. Try again!";
+                return `<div class="parent face-compare"><p><strong>${msg}</strong></p></div>`;
+            },
+            choices: ["Continue"],
+            data: { phase: "slice_same_feedback", training_question: question },
+            on_finish: function(data) {
+                data.correct = lastCorrect;
+                data.attempt = attempt;
+            },
+            post_trial_gap: 300,
+        };
+        return {
+            timeline: [compare, feedback],
+            loop_function: function() {
+                return !lastCorrect;
+            },
+        };
+    };
+
+    p.sliceSame = {
+        timeline: [
+            makeSameSliceCheck({ question: 1, left: 1, right: 1, same: true }),
+            makeSameSliceCheck({ question: 2, left: 1, right: 4, same: false }),
+        ],
+    };
+
+    p.questionsPracticeIntro = makeTrainPage(
+        "questions_practice_intro",
+        `<p><strong>Great! After each wheel you will answer some questions.</strong></p>
+         <p>Let's practice answering some questions.</p>`
+    );
+
+    p.getFishTransition = makeTrainPage(
+        "get_fish_transition",
+        `<p><strong>Now it's time to get some fish!</strong></p>
+         <img src="./img/empty tank.svg" alt="Empty fish tank" class="train-tank" />`
+    );
 
    /*
     *
@@ -1602,17 +1824,19 @@ preTaskPath.push(
     ...attachGaze([
         exp.sessionCode,
         exp.introVideo,
+        exp.tankTraining,
+        exp.spinLearnIntro,
+        exp.spinPractice,
+        exp.sliceIntro,
+        exp.sliceReveal,
+        exp.sliceBetter,
+        exp.sliceSame,
+        exp.questionsPracticeIntro,
         exp.likingTraining,
         exp.thumbsTraining,
         exp.focusTraining,
-        exp.spinLearnTransition,
-        exp.spinPractice,
-        exp.playGameTransition,
+        exp.getFishTransition,
         exp.introVideo,
-        exp.intro,
-        exp.facesTransition,
-        exp.faceTraining,
-        exp.faceCompare,
     ])
 );
 

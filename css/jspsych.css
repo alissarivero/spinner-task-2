@@ -1093,10 +1093,105 @@ html:-webkit-full-screen body {
 
 .spin-practice-prompt {
   margin: 0 auto 16px;
-  max-width: 640px;
-  font-size: 20px;
+  max-width: 760px;
+  font-size: clamp(22px, 2.6vw, 30px);
   text-align: center;
   line-height: 1.35;
+}
+
+.train-stage {
+  max-width: 980px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.train-prompt p,
+.train-prompt strong {
+  font-size: clamp(28px, 3.6vw, 42px);
+  line-height: 1.3;
+}
+
+.train-tank {
+  display: block;
+  width: min(520px, 72vw);
+  height: auto;
+  margin: 18px auto 0;
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.18));
+}
+
+.train-wheel,
+.train-slice {
+  display: block;
+  margin: 12px auto 0;
+}
+
+.train-wheel {
+  width: min(280px, 56vw);
+  height: min(280px, 56vw);
+}
+
+.train-slice {
+  width: min(220px, 42vw);
+  height: min(220px, 42vw);
+}
+
+.slice-teach-row,
+.slice-compare-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 18px 28px;
+  margin: 8px auto 0;
+}
+
+.slice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.slice-card-label {
+  font-size: clamp(18px, 2vw, 24px);
+  font-weight: 700;
+}
+
+#jspsych-html-button-response-btngroup.slice-choice-row {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 28px;
+}
+
+#jspsych-html-button-response-btngroup .slice-choice-btn {
+  padding: 10px;
+  background: transparent;
+  border: 3px solid transparent;
+  border-radius: 16px;
+  cursor: pointer;
+  line-height: 0;
+  box-shadow: none;
+}
+
+#jspsych-html-button-response-btngroup .slice-choice-btn:hover,
+#jspsych-html-button-response-btngroup .slice-choice-btn:focus {
+  border-color: #555;
+  background: transparent;
+  outline: none;
+}
+
+#jspsych-html-button-response-btngroup.same-diff-row {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+}
+
+.same-diff-btn {
+  min-width: 140px;
+  padding: 14px 28px;
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-weight: 700;
 }
 
 /* thumbs liking scale */

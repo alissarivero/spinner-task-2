@@ -998,6 +998,55 @@ const drawWheelPreview = (canvas, sectors) => {
   return preloadGoldfish().then(paint);
 };
 
+// one prize slice, pointing up, for training screens
+const drawSlicePreview = (canvas, count) => {
+  const ctx = canvas.getContext("2d");
+  const size = canvas.width;
+  const rad = size / 2;
+  const PI = Math.PI;
+  const arc = PI / 2;
+  const startAng = -PI / 2 - arc / 2;
+  const midAng = startAng + arc / 2;
+  const wheelInset = Math.max(3, size * 0.028);
+  const drawRadius = rad - wheelInset;
+  const rimWidth = Math.max(2, size * 0.018);
+  const hubRadius = size * 0.07;
+
+  const paint = () => {
+    ctx.clearRect(0, 0, size, size);
+    ctx.save();
+    ctx.beginPath();
+    ctx.fillStyle = "#ffffff";
+    ctx.moveTo(rad, rad);
+    ctx.arc(rad, rad, drawRadius, startAng, startAng + arc);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#111";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.translate(rad, rad);
+    drawWedgePrize(ctx, count, midAng, arc, drawRadius, size, false);
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(rad, rad, drawRadius, startAng, startAng + arc);
+    ctx.strokeStyle = "#2a2a2a";
+    ctx.lineWidth = rimWidth;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(rad, rad, hubRadius, 0, 2 * PI);
+    ctx.fillStyle = "#e8e8e8";
+    ctx.fill();
+    ctx.strokeStyle = "#2a2a2a";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  };
+
+  return preloadGoldfish().then(paint);
+};
+
 // code for spinner task
 const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType, forcedOutcomes) {
 

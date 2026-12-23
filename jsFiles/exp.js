@@ -11,20 +11,6 @@ const exp = (function() {
     *
     */
 
-    const html = {
-        intro: [
-            `<div class='parent'>
-                <p><strong>Welcome to Spin the Wheel!</strong></p>
-                <p>You're going to spin prize wheels!</p>
-            </div>`,
-
-            `<div class='parent'>
-                <p>You will spin each wheel at least <strong>4 times</strong>.</p>
-                <p>After each wheel, you'll say how fun it was, how much you liked it, and how focused you were.</p>
-            </div>`,
-        ],
-    };
-
     p.consent = {
         type: jsPsychHtmlButtonResponse,
         stimulus: `
@@ -511,18 +497,6 @@ const exp = (function() {
         };
     };
 
-    p.spinLearnTransition = makeBackdropTransition(
-        "Now, you'll learn how to spin a wheel",
-        "transition_spin_learn"
-    );
-    p.playGameTransition = makeBackdropTransition(
-        "Great, now it's time to play the game!",
-        "transition_play_game"
-    );
-    p.facesTransition = makeBackdropTransition(
-        "You will see spinners with fish on them. More fish is better!",
-        "transition_faces"
-    );
     p.chooseTransition = makeBackdropTransition(
         "Now, you get to choose a wheel to spin 3 more times",
         "transition_choose"
@@ -819,7 +793,7 @@ const exp = (function() {
         };
     };
 
-    const makeScaleTeach = ({ labels, buttonsHtml, rowClass, phase, onRevealItem }) => ({
+    const makeScaleTeach = ({ labels, buttonsHtml, rowClass, phase }) => ({
         type: jsPsychHtmlKeyboardResponse,
         stimulus: `<div class="parent liking-prompt thumbs-teach-prompt"></div>
             <div id="scale-teach-group" class="${rowClass} thumbs-teach-mode scale-teach-group">
@@ -848,7 +822,6 @@ const exp = (function() {
                     else slot.classList.remove("thumbs-teach-hidden");
                 }
                 nextBtn.textContent = revealed >= n - 1 ? "Continue" : "Next";
-                if (typeof onRevealItem === "function") onRevealItem(revealed);
             };
 
             applyReveal();
@@ -993,81 +966,12 @@ const exp = (function() {
         ],
     };
 
-    p.intro = {
-        type: jsPsychInstructions,
-        pages: html.intro,
-        show_clickable_nav: true,
-        post_trial_gap: 500,
-    };
-
-    const fishGroupHtml = (count, iconClass) =>
-        `<span class="prize-fish-group prize-fish-group-${count}">` +
-        Array.from({ length: count }, () =>
-            `<img src="./img/goldfish.png" alt="" class="${iconClass}" />`
-        ).join("") +
-        `</span>`;
-
-    const faceTrainingItems = [
-        { value: 1, label: "1 fish" },
-        { value: 2, label: "2 fish" },
-        { value: 3, label: "3 fish" },
-        { value: 4, label: "4 fish" },
-        { value: 5, label: "5 fish" },
-    ];
-
-    const prizeFaceButtons = faceTrainingItems.map((item) =>
-        `<button class="jspsych-btn prize-face-btn" type="button">` +
-        fishGroupHtml(item.value, "prize-fish-icon") +
-        `<span class="prize-face-label">${item.label}</span>` +
-        `</button>`
-    );
-
-    p.faceTraining = makeScaleTeach({
-        labels: faceTrainingItems.map((f) => f.label),
-        buttonsHtml: prizeFaceButtons,
-        rowClass: "prize-face-row prize-fish-row",
-        phase: "prize_face_training",
-    });
-
-    const faceCompareItems = [
-        { left: 5, right: 2, question: 1 },
-        { left: 1, right: 3, question: 2 },
-        { left: 4, right: 5, question: 3 },
-    ];
-
-    p.faceCompare = {
-        timeline: faceCompareItems.map((q) => makeCompareCheck({
-            question: q.question,
-            left: q.left,
-            right: q.right,
-            choices: [String(q.left), String(q.right)],
-            buttonHtml: [
-                `<button class="jspsych-btn face-choice-btn">
-                    <span class="fish-choice-group">${fishGroupHtml(q.left, "prize-fish-icon")}</span>
-                </button>`,
-                `<button class="jspsych-btn face-choice-btn">
-                    <span class="fish-choice-group">${fishGroupHtml(q.right, "prize-fish-icon")}</span>
-                </button>`,
-            ],
-            dataExtra: { phase: "prize_face_compare" },
-            feedbackPhase: "prize_face_compare_feedback",
-            prompt: "Which has more fish?",
-            scoreChosen: (response) => {
-                const chosen = [q.left, q.right][response];
-                return {
-                    chosen_face: chosen,
-                    correct: chosen === Math.max(q.left, q.right),
-                };
-            },
-        })),
-    };
-
     // practice: hold space on black/white alternating wheel
     const blankSectors = [
-        { value: 0, color: "#000000", face: null },
-        { value: 0, color: "#ffffff", face: null },
-        { value: 0, color: "#000000", face: null },
-        { value: 0, color: "#ffffff", face: null },
+        { value: 0, color: "#000000" },
+        { value: 0, color: "#ffffff" },
+        { value: 0, color: "#000000" },
+        { value: 0, color: "#ffffff" },
     ];
 
     p.spinPractice = {

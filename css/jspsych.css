@@ -413,35 +413,9 @@ html:-webkit-full-screen body {
 }
 
 
-/* David's custom styling of btn elements */
-.david-btn {
-  display: inline-block;
-  padding: 6px 12px;
-  height: 50px;
-  margin: 0px;
-  font-size: 14px;
-  font-weight: 400;
-  font-family: "Open Sans", "Arial", sans-serif;
-  cursor: pointer;
-  line-height: 1.4;
-  text-align: center;
-  white-space: nowrap;
-  vertical-align: middle;
-  background-image: none;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  color: #333;
-  background-color: #fff;
-  border-color: #ccc;
-}
-
 /* only apply the hover style on devices with a mouse/pointer that can hover - issue #977 */
 @media (hover: hover) {
   .jspsych-btn:hover {
-    background-color: #ddd;
-    border-color: #aaa;
-  }
-  .david-btn:hover {
     background-color: #ddd;
     border-color: #aaa;
   }
@@ -452,19 +426,7 @@ html:-webkit-full-screen body {
   border-color: #000000;
 }
 
-.david-btn:active {
-  background-color: #ddd;
-  border-color: #000000;
-}
-
 .jspsych-btn:disabled {
-  background-color: #eee;
-  color: #aaa;
-  border-color: #ccc;
-  cursor: not-allowed;
-}
-
-.david-btn:disabled {
   background-color: #eee;
   color: #aaa;
   border-color: #ccc;
@@ -824,198 +786,9 @@ html:-webkit-full-screen body {
   50% { transform: scaleX(-1) translate(10px, -7px); }
 }
 
-.face-training-single {
-  max-width: 500px;
-  margin: 0 auto;
-  text-align: center;
-}
-
-.face-training-single-img {
-  width: 200px;
-  height: 200px;
-  object-fit: contain;
-  border: none;
-  background: transparent;
-  margin-top: 16px;
-}
-
-.face-training-value {
-  margin-top: 16px;
-  font-size: 28px;
-  font-weight: bold;
-}
-
-.face-training-label {
-  margin-top: 6px;
-  font-size: 20px;
-  text-align: center;
-}
-
-/* prize faces teach: side-by-side row like happiness scale */
-#jspsych-html-button-response-btngroup.prize-face-row,
-.scale-teach-group.prize-fish-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 8px 12px;
-  max-width: 920px;
-  margin: 0 auto;
-}
-
-.prize-face-btn {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  min-width: 100px;
-  padding: 10px 8px;
-  background: transparent;
-  border: 2px solid transparent;
-  border-radius: 10px;
-  cursor: default;
-}
-
-.prize-face-img {
-  display: block;
-  width: 88px;
-  height: 88px;
-  object-fit: contain;
-}
-
-.prize-fish-group {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 2px 4px;
-  min-height: 72px;
-  max-width: 150px;
-}
-
-.prize-fish-icon {
-  display: block;
-  width: 46px;
-  height: 24px;
-  object-fit: contain;
-}
-
-.prize-fish-group-1 .prize-fish-icon {
-  width: 72px;
-  height: 38px;
-}
-
-.fish-choice-group {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 4px 6px;
-  width: 180px;
-  min-height: 90px;
-}
-
-.fish-choice-group .prize-fish-icon {
-  width: 52px;
-  height: 28px;
-}
-
-.prize-face-label {
-  display: block;
-  max-width: 110px;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: center;
-  white-space: normal;
-}
-
 .face-compare {
   max-width: 700px;
   margin: 0 auto;
-}
-
-#jspsych-html-button-response-btngroup .face-choice-btn {
-  padding: 0;
-  background: transparent;
-  background-color: transparent;
-  border: none;
-  border-radius: 0;
-  cursor: pointer;
-  line-height: 0;
-  box-shadow: none;
-}
-
-@media (hover: hover) {
-  #jspsych-html-button-response-btngroup .face-choice-btn:hover {
-    background-color: transparent;
-    border-color: transparent;
-    opacity: 0.85;
-    transform: scale(1.03);
-  }
-}
-
-#jspsych-html-button-response-btngroup .face-choice-btn:active {
-  background-color: transparent;
-  border-color: transparent;
-}
-
-.face-choice-img {
-  width: 140px;
-  height: 140px;
-  object-fit: contain;
-  display: block;
-  border: none;
-  background: transparent;
-}
-
-.spinner-round-stop {
-  position: fixed;
-  top: 16px;
-  left: 16px;
-  z-index: 40001;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 6px 10px;
-  font-size: 13px;
-  font-family: inherit;
-  font-weight: 500;
-  line-height: 1.1;
-  color: #222;
-  background: #fff;
-  border: 1px solid #222;
-  border-radius: 3px;
-  cursor: pointer;
-}
-
-.spinner-round-stop-label {
-  display: block;
-}
-
-.spinner-round-stop-arrow {
-  display: block;
-  width: 0;
-  height: 0;
-  margin-top: 2px;
-  border-top: 7px solid transparent;
-  border-bottom: 7px solid transparent;
-  border-left: 12px solid #222;
-}
-
-.spinner-round-stop:hover:not(:disabled) {
-  background: #f3f3f3;
-}
-
-.spinner-round-stop:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.spinner-round-stop[hidden] {
-  display: none !important;
 }
 
 .spinner-choice {
@@ -1266,19 +1039,6 @@ html:-webkit-full-screen body {
   width: 100%;
 }
 
-/* teach mode: same thumb row as clickable scale; Next below; thumbs not clickable */
-#jspsych-html-button-response-btngroup.thumbs-teach-mode > .jspsych-html-button-response-button:nth-child(-n+5) {
-  pointer-events: none;
-}
-
-#jspsych-html-button-response-btngroup.thumbs-teach-mode > .jspsych-html-button-response-button:nth-child(6) {
-  flex: 1 0 100%;
-  display: flex;
-  justify-content: center;
-  margin-top: 20px !important;
-}
-
-#jspsych-html-button-response-btngroup.thumbs-teach-mode .thumbs-teach-hidden,
 .scale-teach-group .thumbs-teach-hidden {
   visibility: hidden;
 }
@@ -1570,38 +1330,9 @@ html:-webkit-full-screen body {
   white-space: nowrap;
 }
 
-.intro-video-wrap {
-  max-width: 720px;
-  margin: 0 auto;
-}
-
-.intro-video {
-  display: block;
-  width: 100%;
-  max-width: 720px;
-  max-height: 60vh;
-  margin: 0 auto 12px;
-  background: #000;
-}
-
-.intro-video-hint {
-  margin: 0 0 8px;
-  font-size: 16px;
-}
-
-/* leftover teach styles (unused layout kept minimal) */
-.thumbs-teach-build-wrap {
-  margin: 12px auto 8px;
-}
-
 /* thumbs confirm */
 .thumbs-confirm {
   margin-bottom: 8px;
-}
-
-.thumbs-confirm-label {
-  font-size: 28px;
-  margin: 12px 0;
 }
 
 .thumbs-confirm-picked {
@@ -1959,17 +1690,5 @@ body.webgazer-hidden #webgazerGazeDot {
 
 .spin-distractor-circle {
   border-radius: 50%;
-}
-
-.spin-distractor-square {
-  border-radius: 2px;
-}
-
-.spin-distractor-triangle {
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-
-.spin-distractor-diamond {
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 

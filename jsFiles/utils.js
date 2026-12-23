@@ -549,34 +549,6 @@ const saveSurveyData = (data) => {
     };      
 };
 
-// play training vocalization (speech synthesis; optional audio file if added later)
-const playTrainingAudio = (value) => {
-    const sounds = {
-        1: { text: "booo", rate: 0.75, pitch: 0.85 },
-        2: { text: "awww", rate: 0.8, pitch: 0.9 },
-        3: { text: "eh", rate: 0.95, pitch: 1 },
-        4: { text: "ooooh", rate: 0.85, pitch: 1.1 },
-        5: { text: "yay!!!", rate: 1.05, pitch: 1.2 },
-    };
-    const sound = sounds[value];
-    if (!sound) return;
-
-    const filePath = `./audio/${value}.mp3`;
-    const audio = new Audio(filePath);
-    audio.oncanplaythrough = () => audio.play().catch(() => speakTrainingSound(sound));
-    audio.onerror = () => speakTrainingSound(sound);
-    audio.load();
-};
-
-const speakTrainingSound = (sound) => {
-    if (!window.speechSynthesis) return;
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(sound.text);
-    utter.rate = sound.rate;
-    utter.pitch = sound.pitch;
-    window.speechSynthesis.speak(utter);
-};
-
 const GOLDFISH_SRC = "./img/goldfish.png";
 const FISH_ASPECT = 252 / 480;
 const goldfishImage = { img: null };

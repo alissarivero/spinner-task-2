@@ -104,7 +104,6 @@ var jsPsychCanvasButtonResponse = (function (jspsych) {
 
           // create canvas
           var html =
-              '<button type="button" id="spinner-round-stop" class="spinner-round-stop" hidden disabled><span class="spinner-round-stop-label">Next</span><span class="spinner-round-stop-arrow" aria-hidden="true"></span></button>' +
               (promptAbove ? promptHtml : "") +
               (showScoreBoard
                 ? '<div class="spinner-table-scene"><div class="spinner-table">'
@@ -133,7 +132,6 @@ var jsPsychCanvasButtonResponse = (function (jspsych) {
 
           //draw
           let c = document.getElementById("jspsych-canvas-stimulus");
-          const stopBtn = document.getElementById("spinner-round-stop");
           const minSpins = trial.min_spins != null ? trial.min_spins : 4;
           const maxSpins = trial.max_spins != null ? trial.max_spins : 8;
           const hideNext = minSpins >= maxSpins;
@@ -203,7 +201,6 @@ var jsPsychCanvasButtonResponse = (function (jspsych) {
               // which can be used to provide visual feedback that a response was recorded
               display_element.querySelector("#jspsych-canvas-button-response-stimulus").className +=
                   " responded";
-              if (stopBtn) stopBtn.disabled = true;
               const choice = document.getElementById("spinner-choice");
               if (choice) choice.hidden = true;
               if (trial.response_ends_trial) {
@@ -228,10 +225,6 @@ var jsPsychCanvasButtonResponse = (function (jspsych) {
 
           const tryEnableStop = () => {
               if (ending) return;
-              if (stopBtn) {
-                  stopBtn.hidden = true;
-                  stopBtn.disabled = true;
-              }
               if (!choiceEl || hideNext) return;
               const canChoose =
                   spinnerData.awaitingChoice &&
@@ -277,7 +270,6 @@ var jsPsychCanvasButtonResponse = (function (jspsych) {
             if (spinnerData.outcomes.length >= maxSpins && !spinnerData.isSpinning) {
               clearInterval(waitForEnd);
               if (choiceEl) choiceEl.hidden = true;
-              if (stopBtn) stopBtn.disabled = true;
               setTimeout(after_response, 1000);
             }
           }, 100);

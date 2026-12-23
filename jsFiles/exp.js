@@ -1245,7 +1245,7 @@ const exp = (function() {
             labels: ['0<br>A little', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10<br>Extremely']},
         ],
         randomize_question_order: false,
-        scale_width: 600,
+        scale_width: 1100,
         data: {
             spinner_type: jsPsych.timelineVariable('spinner_type'),
         },

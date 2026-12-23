@@ -217,12 +217,12 @@ var jsPsychCanvasButtonResponse = (function (jspsych) {
 
           const placeChoice = () => {
               if (!choiceEl || choiceEl.hidden) return;
-              const wheel = document.getElementById("jspsych-canvas-button-response-stimulus");
               const tank = document.getElementById("fish-tank");
-              if (!wheel) return;
-              const wheelTop = wheel.getBoundingClientRect().top;
-              const tankTop = tank ? tank.getBoundingClientRect().top : wheelTop;
-              const top = Math.min(wheelTop, tankTop) - choiceEl.offsetHeight - 16;
+              if (!tank) return;
+              const tankRect = tank.getBoundingClientRect();
+              choiceEl.style.width = tankRect.width + "px";
+              choiceEl.style.left = tankRect.left + "px";
+              const top = tankRect.top - choiceEl.offsetHeight - 12;
               choiceEl.style.top = Math.max(12, top) + "px";
           };
 

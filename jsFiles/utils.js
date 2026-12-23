@@ -718,6 +718,10 @@ const playSplashSound = () => {
 const collectFishIntoTank = (count, origin) => {
   const water = document.getElementById("fish-tank-water");
   if (!water || !count) return;
+  const audioCtx = getStudyAudioCtx();
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume().catch(() => {});
+  }
   const tankRect = water.getBoundingClientRect();
   const fishW = Math.max(28, Math.min(46, tankRect.width * 0.12));
   const fishH = fishW * FISH_ASPECT;
@@ -757,9 +761,31 @@ const collectFishIntoTank = (count, origin) => {
       { duration: FISH_FLY_MS, easing: "cubic-bezier(.2,.75,.25,1)", fill: "forwards" }
     );
 
+    // play when the fish actually meets the water, not at a fixed fraction of the jump
+    let splashed = false;
+    const playWhenInWater = () => {
+      if (splashed || !flyer.isConnected || !water.isConnected) return;
+      const wr = water.getBoundingClientRect();
+      const r = flyer.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      if (cx >= wr.left && cx <= wr.right && cy >= wr.top) {
+        splashed = true;
+        playSplashSound();
+        return;
+      }
+      window.requestAnimationFrame(playWhenInWater);
+    };
+    window.requestAnimationFrame(playWhenInWater);
+    window.setTimeout(() => {
+      if (!splashed) {
+        splashed = true;
+        playSplashSound();
+      }
+    }, Math.round(FISH_FLY_MS * 0.7));
+
     window.setTimeout(() => {
       flyer.remove();
-      playSplashSound();
       if (!water.isConnected) return;
       const settled = document.createElement("img");
       settled.src = GOLDFISH_SRC;

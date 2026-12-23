@@ -1310,9 +1310,9 @@ html:-webkit-full-screen body {
 
 .happiness-face-icon {
   display: block;
-  width: min(120px, 17vw);
-  height: min(130px, 18.5vw);
-  background-image: url("../img/star likert scale.png");
+  width: min(128px, 17vw);
+  height: min(128px, 17vw);
+  background-image: url("../img/faces likert scale.png");
   background-repeat: no-repeat;
   background-size: 500% 100%;
 }

@@ -655,7 +655,7 @@ const wedgeScreenPoint = (canvas, idx, tot, wheelAngleDeg, radiusFrac) => {
   return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r };
 };
 
-const FISH_FLY_MS = 860;
+const FISH_FLY_MS = 980;
 const FISH_GAP_MS = 160;
 const fishCollectMs = (count) =>
   count > 0 ? count * (FISH_FLY_MS + FISH_GAP_MS) + 220 : 1400;

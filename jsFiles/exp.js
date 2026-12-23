@@ -1328,8 +1328,8 @@ const exp = (function() {
     p.task = {
         timeline: [
             spin,
-            funMeasure,
             flowMeasure,
+            funMeasure,
             likingMeasure,
             focusMeasure,
             {

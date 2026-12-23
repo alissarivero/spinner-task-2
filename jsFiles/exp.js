@@ -457,7 +457,8 @@ const exp = (function() {
     });
 
     p.introVideo = makeFullscreenVideo("./img/intro.mp4", "intro_video", "intro-video");
-    p.outroVideo = makeFullscreenVideo("./img/outro.mp4", "outro_video", "outro-video");
+    p.wheelVideo = makeFullscreenVideo("./img/new%20wheel.mp4", "wheel_video", "wheel-video");
+    p.outroVideo = makeFullscreenVideo("./img/great%20job%20outro.mp4", "outro_video", "outro-video");
 
     // still first-frame backdrop + instruction text + Start button (like intro gate)
     const makeBackdropTransition = (message, phase) => {
@@ -1322,7 +1323,19 @@ const exp = (function() {
 
     // timeline: main task
     p.task = {
-        timeline: [spin, funMeasure, flowMeasure, likingMeasure, focusMeasure],
+        timeline: [
+            spin,
+            funMeasure,
+            flowMeasure,
+            likingMeasure,
+            focusMeasure,
+            {
+                timeline: [p.wheelVideo],
+                conditional_function: function() {
+                    return presentedOrder.length < wheels.length;
+                },
+            },
+        ],
         repetitions: 1,
         timeline_variables: wheels,
         randomize_order: true,

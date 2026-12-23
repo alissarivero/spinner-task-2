@@ -132,7 +132,7 @@ const exp = (function() {
         stimulus: `
           <div class="parent">
             <p><strong>Check your sound</strong></p>
-            <p>Turn your sound on, then play the test sound. You should hear a short tune.</p>
+            <p>Turn your sound on, then play the test sound. You should hear a splash.</p>
             <p>Please keep your sound on for the rest of the study.</p>
             <p><button type="button" id="sound-check-play" class="jspsych-btn">Play sound</button></p>
             <p><button type="button" id="sound-check-continue" class="jspsych-btn">I can hear it</button></p>
@@ -144,7 +144,7 @@ const exp = (function() {
         on_load: function() {
             const playBtn = document.getElementById("sound-check-play");
             const continueBtn = document.getElementById("sound-check-continue");
-            if (playBtn) playBtn.addEventListener("click", () => playFaceSound(5));
+            if (playBtn) playBtn.addEventListener("click", () => playSplashSound());
             if (continueBtn) {
                 continueBtn.addEventListener("click", () => {
                     jsPsych.finishTrial({ phase: "sound_check" });
@@ -1021,17 +1021,6 @@ const exp = (function() {
         buttonsHtml: prizeFaceButtons,
         rowClass: "prize-face-row prize-fish-row",
         phase: "prize_face_training",
-        onRevealItem: (i) => {
-            const item = faceTrainingItems[i];
-            if (!item) return;
-            if (item.value === 5) {
-                launchGreenConfetti();
-                playFaceSound(5);
-            } else if (item.value === 1 || item.value === 2 || item.value === 4) {
-                playFaceSound(item.value);
-            }
-            // 3 fish: silent
-        },
     });
 
     const faceCompareItems = [

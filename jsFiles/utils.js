@@ -608,14 +608,13 @@ const drawWedgePrize = (ctx, count, midAng, arc, drawRadius, canvasSize, highlig
 
   const fishW = canvasSize * 0.092;
   const fishH = fishW * (img.naturalHeight / img.naturalWidth);
-  const pad = arc * 0.10;
-  const start = midAng - arc / 2 + pad;
-  const sweep = Math.max(0.001, arc - 2 * pad);
-  const fishR = drawRadius * 0.75;
+  const fishR = drawRadius * 0.90;
+  const margin = 0.16;
+  const maxSweep = arc * (1 - 2 * margin);
+  const step = maxSweep / 4;
 
   for (let k = 0; k < count; k++) {
-    const t = count === 1 ? 0.5 : k / (count - 1);
-    const a = start + t * sweep;
+    const a = midAng + (k - (count - 1) / 2) * step;
     ctx.save();
     ctx.translate(Math.cos(a) * fishR, Math.sin(a) * fishR);
     ctx.drawImage(img, -fishW / 2, -fishH / 2, fishW, fishH);
@@ -655,6 +654,69 @@ const wedgeScreenPoint = (canvas, idx, tot, wheelAngleDeg, radiusFrac) => {
   return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r };
 };
 
+const FISH_FLY_MS = 680;
+const FISH_GAP_MS = 160;
+const fishCollectMs = (count) =>
+  count > 0 ? count * (FISH_FLY_MS + FISH_GAP_MS) + 220 : 1400;
+
+let faceAudioCtx = null;
+const getStudyAudioCtx = () => {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!faceAudioCtx) faceAudioCtx = new AC();
+  return faceAudioCtx;
+};
+
+// short cute splash as each fish drops into the tank
+const playSplashSound = () => {
+  try {
+    const ctx = getStudyAudioCtx();
+    if (!ctx) return;
+    const schedule = () => {
+      const t0 = ctx.currentTime;
+      const noiseLen = Math.floor(ctx.sampleRate * 0.22);
+      const buffer = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < noiseLen; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / noiseLen);
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(1400 + Math.random() * 500, t0);
+      filter.Q.value = 0.9;
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.0001, t0);
+      noiseGain.gain.exponentialRampToValueAtTime(0.22, t0 + 0.012);
+      noiseGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(ctx.destination);
+      noise.start(t0);
+      noise.stop(t0 + 0.22);
+
+      const plip = ctx.createOscillator();
+      const plipGain = ctx.createGain();
+      plip.type = "sine";
+      plip.frequency.setValueAtTime(980 + Math.random() * 180, t0);
+      plip.frequency.exponentialRampToValueAtTime(420, t0 + 0.12);
+      plipGain.gain.setValueAtTime(0.0001, t0);
+      plipGain.gain.exponentialRampToValueAtTime(0.12, t0 + 0.01);
+      plipGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+      plip.connect(plipGain);
+      plipGain.connect(ctx.destination);
+      plip.start(t0);
+      plip.stop(t0 + 0.18);
+    };
+    if (ctx.state === "suspended") {
+      ctx.resume().then(schedule).catch(() => {});
+    } else {
+      schedule();
+    }
+  } catch (_) { /* ignore audio failures */ }
+};
+
 const collectFishIntoTank = (count, origin) => {
   const water = document.getElementById("fish-tank-water");
   if (!water || !count) return;
@@ -663,27 +725,27 @@ const collectFishIntoTank = (count, origin) => {
   const fishH = fishW * 0.52;
   const swimPad = 12;
 
-  for (let i = 0; i < count; i++) {
+  const sendOne = (i) => {
+    if (i >= count || !water.isConnected) return;
     const flyer = document.createElement("img");
     flyer.src = GOLDFISH_SRC;
     flyer.alt = "";
     flyer.className = "tank-fish tank-fish-flying";
-    const startX = origin.x - fishW / 2 + (i - (count - 1) / 2) * 10;
-    const startY = origin.y - fishH / 2;
     flyer.style.width = fishW + "px";
     flyer.style.height = fishH + "px";
-    flyer.style.left = startX + "px";
-    flyer.style.top = startY + "px";
+    flyer.style.left = origin.x - fishW / 2 + "px";
+    flyer.style.top = origin.y - fishH / 2 + "px";
     document.body.appendChild(flyer);
 
-    const maxX = Math.max(0, tankRect.width - fishW - swimPad * 2);
-    const maxY = Math.max(0, tankRect.height - fishH - swimPad * 2);
-    const destX = tankRect.left + swimPad + Math.random() * Math.max(1, maxX);
-    const destY = tankRect.top + swimPad + Math.random() * Math.max(1, maxY);
+    const liveTank = water.getBoundingClientRect();
+    const maxX = Math.max(0, liveTank.width - fishW - swimPad * 2);
+    const maxY = Math.max(0, liveTank.height - fishH - swimPad * 2);
+    const destX = liveTank.left + swimPad + Math.random() * Math.max(1, maxX);
+    const destY = liveTank.top + swimPad + Math.random() * Math.max(1, maxY);
     const flip = Math.random() > 0.5;
 
     requestAnimationFrame(() => {
-      flyer.style.transition = "left 0.95s ease-in, top 0.95s cubic-bezier(.2,.7,.2,1), transform 0.95s ease";
+      flyer.style.transition = `left ${FISH_FLY_MS}ms ease-in, top ${FISH_FLY_MS}ms cubic-bezier(.2,.7,.2,1), transform ${FISH_FLY_MS}ms ease`;
       flyer.style.left = destX + "px";
       flyer.style.top = destY + "px";
       flyer.style.transform = flip ? "scaleX(-1)" : "scaleX(1)";
@@ -691,6 +753,7 @@ const collectFishIntoTank = (count, origin) => {
 
     window.setTimeout(() => {
       flyer.remove();
+      playSplashSound();
       if (!water.isConnected) return;
       const settled = document.createElement("img");
       settled.src = GOLDFISH_SRC;
@@ -706,87 +769,18 @@ const collectFishIntoTank = (count, origin) => {
       settled.style.animationDelay = (Math.random() * 2.4).toFixed(2) + "s";
       settled.style.animationDuration = (3.2 + Math.random() * 2.2).toFixed(2) + "s";
       water.appendChild(settled);
-    }, 980);
-  }
-};
-
-// outcome tones for faces 1, 2, 4, 5
-let faceAudioCtx = null;
-const playFaceSound = (value) => {
-  const presets = {
-    1: { // bad — low descending
-      type: "sawtooth",
-      notes: [196.0, 164.81, 130.81], // G3 E3 C3
-      step: 0.12,
-      peak: 0.18,
-      decay: 0.55,
-    },
-    2: { // slightly less bad
-      type: "sawtooth",
-      notes: [220.0, 196.0], // A3 G3
-      step: 0.1,
-      peak: 0.14,
-      decay: 0.4,
-    },
-    4: { // mildly celebratory
-      type: "triangle",
-      notes: [523.25, 659.25], // C5 E5
-      step: 0.09,
-      peak: 0.16,
-      decay: 0.4,
-    },
-    5: { // full celebrate
-      type: "triangle",
-      notes: [523.25, 659.25, 783.99, 1046.5], // C5 E5 G5 C6
-      step: 0.08,
-      peak: 0.22,
-      decay: 0.45,
-    },
+      window.setTimeout(() => sendOne(i + 1), FISH_GAP_MS);
+    }, FISH_FLY_MS);
   };
-  const preset = presets[value];
-  if (!preset) return;
 
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    if (!faceAudioCtx) faceAudioCtx = new AC();
-    const ctx = faceAudioCtx;
-
-    const schedule = () => {
-      const now = ctx.currentTime;
-      preset.notes.forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = preset.type;
-        osc.frequency.value = freq;
-        const t0 = now + i * preset.step;
-        gain.gain.setValueAtTime(0, t0);
-        gain.gain.linearRampToValueAtTime(preset.peak, t0 + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.001, t0 + preset.decay);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t0);
-        osc.stop(t0 + preset.decay + 0.05);
-      });
-    };
-
-    if (ctx.state === "suspended") {
-      ctx.resume().then(schedule).catch(() => {});
-    } else {
-      schedule();
-    }
-  } catch (_) { /* ignore audio failures */ }
+  sendOne(0);
 };
-
-const playCelebrateSound = () => playFaceSound(5);
 
 // short rising "boop" when a calibration animal is tapped
 const playPopSound = () => {
   try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    if (!faceAudioCtx) faceAudioCtx = new AC();
-    const ctx = faceAudioCtx;
+    const ctx = getStudyAudioCtx();
+    if (!ctx) return;
     const schedule = () => {
       const t0 = ctx.currentTime;
       const osc = ctx.createOscillator();
@@ -909,81 +903,6 @@ const startValidationEmojis = () => {
   decorate();
 
   return () => observer.disconnect();
-};
-
-// green confetti burst for landing on 5
-const launchGreenConfetti = () => {
-  const canvas = document.createElement("canvas");
-  canvas.className = "celebrate-confetti";
-  canvas.style.cssText =
-    "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999;";
-  document.body.appendChild(canvas);
-  const ctx = canvas.getContext("2d");
-  const resize = () => {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-  };
-  resize();
-  window.addEventListener("resize", resize);
-
-  const greens = ["#1faa3a", "#2ecc40", "#3ddc67", "#0b8a2c", "#a8e6a1", "#58d68d"];
-  const cx = canvas.width / 2;
-  const cy = canvas.height * 0.42;
-  const pieces = Array.from({ length: 90 }, () => {
-    const angle = Math.random() * Math.PI * 2;
-    const speed = 4 + Math.random() * 10;
-    return {
-      x: cx,
-      y: cy,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed - (2 + Math.random() * 6),
-      w: 6 + Math.random() * 8,
-      h: 8 + Math.random() * 10,
-      rot: Math.random() * Math.PI * 2,
-      vr: (Math.random() - 0.5) * 0.35,
-      color: greens[Math.floor(Math.random() * greens.length)],
-      life: 1,
-    };
-  });
-
-  const start = performance.now();
-  const duration = 1800;
-  let raf = null;
-
-  const tick = (t) => {
-    const elapsed = t - start;
-    const progress = Math.min(1, elapsed / duration);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    for (const p of pieces) {
-      p.vy += 0.22;
-      p.vx *= 0.99;
-      p.x += p.vx;
-      p.y += p.vy;
-      p.rot += p.vr;
-      p.life = 1 - progress;
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, p.life);
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot);
-      ctx.fillStyle = p.color;
-      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-      ctx.restore();
-    }
-    if (progress < 1) {
-      raf = requestAnimationFrame(tick);
-    } else {
-      cleanup();
-    }
-  };
-
-  const cleanup = () => {
-    if (raf) cancelAnimationFrame(raf);
-    window.removeEventListener("resize", resize);
-    canvas.remove();
-  };
-
-  raf = requestAnimationFrame(tick);
-  return cleanup;
 };
 
 // static mini-wheel preview for choice screens
@@ -1111,7 +1030,7 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
   };
 
   // Where the needle and wheel are depends on window size, zoom, scrolling, and
-  // the fish tank under the wheel, so the layout is re-measured and a
+  // the fish tank beside the wheel, so the layout is re-measured and a
   // new entry is logged (with its time) whenever any of it changes.
   // needle: #spin is a zero-size anchor on the rim; its red ::after flapper is
   // rotated 180deg about that anchor, so it hangs straight down from it
@@ -1486,6 +1405,7 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
       collectFishIntoTank(points, origin);
       measureGeometry();
     }
+    const waitMs = collectedFacesEl && points > 0 ? fishCollectMs(points) : 1400;
     setTimeout(() => {
       if (!active) return;
       isSpinning = false;
@@ -1503,10 +1423,8 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
       if (spaceHeld) {
         startSpin(true);
       }
-    }, 1400);
+    }, waitMs);
   };
-
-  let stopConfetti = null;
 
   // Where the needle stopped inside wedge idx. The wheel turns clockwise, so the
   // needle crosses each wedge from its high edge ((idx+1) * width) toward its low
@@ -1544,13 +1462,6 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
       currentSpin = null;
     }
     drawSector(sectors, idx);
-    if (sector.value === 5) {
-      if (stopConfetti) stopConfetti();
-      stopConfetti = launchGreenConfetti();
-    }
-    if (sector.value === 1 || sector.value === 2 || sector.value === 4 || sector.value === 5) {
-      playFaceSound(sector.value);
-    }
     fireTrigger("land");
     updateScore(sector.value, idx);
     if (forcedValueQueue && forcedValueQueue.length > 0) {
@@ -1729,7 +1640,7 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
     window.removeEventListener("resize", onResize, true);
     window.removeEventListener("scroll", measureGeometry, true);
     if (animFrame) window.cancelAnimationFrame(animFrame);
-    if (stopConfetti) stopConfetti();
+    document.querySelectorAll(".tank-fish-flying").forEach((el) => el.remove());
     stopDistractors(true);
     if (distractorEl.parentNode) distractorEl.remove();
     if (distractorLayer && distractorLayer.childElementCount === 0) {

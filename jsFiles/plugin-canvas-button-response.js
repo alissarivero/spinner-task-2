@@ -106,20 +106,24 @@ var jsPsychCanvasButtonResponse = (function (jspsych) {
           var html =
               '<button type="button" id="spinner-round-stop" class="spinner-round-stop" hidden disabled><span class="spinner-round-stop-label">Next</span><span class="spinner-round-stop-arrow" aria-hidden="true"></span></button>' +
               (promptAbove ? promptHtml : "") +
-              '<div id="jspsych-canvas-button-response-stimulus">' +
-                '<div class="spinner-base" aria-hidden="true"></div>' +
-                '<canvas id="jspsych-canvas-stimulus" height="' +
-                trial.canvas_size[0] +
-                '" width="' +
-                trial.canvas_size[1] +
-                '"></canvas>' +
-                '<div id="spin"></div>' +
-              "</div>" +
               (showScoreBoard
-                ? '<div class="fish-tank" id="fish-tank" aria-label="Fish tank">' +
-                  '<div class="fish-tank-water" id="fish-tank-water"></div>' +
-                  "</div>"
-                : "");
+                ? '<div class="spinner-table-scene"><div class="spinner-table">'
+                : "") +
+                  '<div id="jspsych-canvas-button-response-stimulus">' +
+                    '<div class="spinner-base" aria-hidden="true"></div>' +
+                    '<canvas id="jspsych-canvas-stimulus" height="' +
+                    trial.canvas_size[0] +
+                    '" width="' +
+                    trial.canvas_size[1] +
+                    '"></canvas>' +
+                    '<div id="spin"></div>' +
+                  "</div>" +
+                  (showScoreBoard
+                    ? '<div class="fish-tank" id="fish-tank" aria-label="Fish tank">' +
+                      '<div class="fish-tank-water" id="fish-tank-water"></div>' +
+                      "</div>" +
+                      "</div></div>"
+                    : "");
 
           //show prompt if there is one (below wheel by default)
           if (!promptAbove && trial.prompt !== null) {

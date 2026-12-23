@@ -132,7 +132,7 @@ const exp = (function() {
         stimulus: `
           <div class="parent">
             <p><strong>Check your sound</strong></p>
-            <p>Turn your sound on, then play the test sound. You should hear a splash.</p>
+            <p>Turn your sound on, then play the test sound. You should hear a bubble.</p>
             <p>Please keep your sound on for the rest of the study.</p>
             <p><button type="button" id="sound-check-play" class="jspsych-btn">Play sound</button></p>
             <p><button type="button" id="sound-check-continue" class="jspsych-btn">I can hear it</button></p>
@@ -438,6 +438,9 @@ const exp = (function() {
             };
 
             video.addEventListener("ended", endVideo);
+            video.addEventListener("timeupdate", () => {
+                if (video.currentTime >= 3.53) endVideo();
+            });
             if (startBtn) {
                 startBtn.addEventListener("click", beginPlayback);
             }
@@ -998,7 +1001,7 @@ const exp = (function() {
     const fishGroupHtml = (count, iconClass) =>
         `<span class="prize-fish-group prize-fish-group-${count}">` +
         Array.from({ length: count }, () =>
-            `<img src="./img/goldfish.png" alt="" class="${iconClass}" />`
+            `<img src="./img/cartoon-fish.png" alt="" class="${iconClass}" />`
         ).join("") +
         `</span>`;
 

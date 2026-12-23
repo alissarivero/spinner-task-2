@@ -577,7 +577,8 @@ const speakTrainingSound = (sound) => {
     window.speechSynthesis.speak(utter);
 };
 
-const GOLDFISH_SRC = "./img/goldfish.png";
+const GOLDFISH_SRC = "./img/cartoon-fish.png";
+const FISH_ASPECT = 1900 / 2204;
 const goldfishImage = { img: null };
 
 const preloadGoldfish = () => {
@@ -606,9 +607,9 @@ const drawWedgePrize = (ctx, count, midAng, arc, drawRadius, canvasSize, highlig
   const img = goldfishImage.img;
   if (!count || !img || !img.complete || img.naturalWidth <= 0) return;
 
-  const fishW = canvasSize * 0.092;
+  const fishW = canvasSize * 0.078;
   const fishH = fishW * (img.naturalHeight / img.naturalWidth);
-  const fishR = drawRadius * 0.90;
+  const fishR = drawRadius * 0.85;
   const margin = 0.16;
   const maxSweep = arc * (1 - 2 * margin);
   const step = maxSweep / 4;
@@ -654,7 +655,7 @@ const wedgeScreenPoint = (canvas, idx, tot, wheelAngleDeg, radiusFrac) => {
   return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r };
 };
 
-const FISH_FLY_MS = 680;
+const FISH_FLY_MS = 860;
 const FISH_GAP_MS = 160;
 const fishCollectMs = (count) =>
   count > 0 ? count * (FISH_FLY_MS + FISH_GAP_MS) + 220 : 1400;
@@ -667,47 +668,44 @@ const getStudyAudioCtx = () => {
   return faceAudioCtx;
 };
 
-// short cute splash as each fish drops into the tank
+// cute bubble as each fish jumps into the tank
 const playSplashSound = () => {
   try {
     const ctx = getStudyAudioCtx();
     if (!ctx) return;
     const schedule = () => {
-      const t0 = ctx.currentTime;
-      const noiseLen = Math.floor(ctx.sampleRate * 0.22);
-      const buffer = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < noiseLen; i++) {
-        data[i] = (Math.random() * 2 - 1) * (1 - i / noiseLen);
-      }
-      const noise = ctx.createBufferSource();
-      noise.buffer = buffer;
-      const filter = ctx.createBiquadFilter();
-      filter.type = "bandpass";
-      filter.frequency.setValueAtTime(1400 + Math.random() * 500, t0);
-      filter.Q.value = 0.9;
-      const noiseGain = ctx.createGain();
-      noiseGain.gain.setValueAtTime(0.0001, t0);
-      noiseGain.gain.exponentialRampToValueAtTime(0.22, t0 + 0.012);
-      noiseGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
-      noise.connect(filter);
-      filter.connect(noiseGain);
-      noiseGain.connect(ctx.destination);
-      noise.start(t0);
-      noise.stop(t0 + 0.22);
+      const bubble = (start, freq, peak) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, start);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.85, start + 0.045);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.72, start + 0.16);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(peak, start + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.2);
 
-      const plip = ctx.createOscillator();
-      const plipGain = ctx.createGain();
-      plip.type = "sine";
-      plip.frequency.setValueAtTime(980 + Math.random() * 180, t0);
-      plip.frequency.exponentialRampToValueAtTime(420, t0 + 0.12);
-      plipGain.gain.setValueAtTime(0.0001, t0);
-      plipGain.gain.exponentialRampToValueAtTime(0.12, t0 + 0.01);
-      plipGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
-      plip.connect(plipGain);
-      plipGain.connect(ctx.destination);
-      plip.start(t0);
-      plip.stop(t0 + 0.18);
+        const pop = ctx.createOscillator();
+        const popGain = ctx.createGain();
+        pop.type = "triangle";
+        pop.frequency.setValueAtTime(freq * 2.4, start);
+        pop.frequency.exponentialRampToValueAtTime(freq * 1.1, start + 0.05);
+        popGain.gain.setValueAtTime(0.0001, start);
+        popGain.gain.exponentialRampToValueAtTime(peak * 0.28, start + 0.008);
+        popGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.07);
+        pop.connect(popGain);
+        popGain.connect(ctx.destination);
+        pop.start(start);
+        pop.stop(start + 0.08);
+      };
+
+      const t0 = ctx.currentTime;
+      bubble(t0, 620 + Math.random() * 80, 0.22);
+      bubble(t0 + 0.07, 860 + Math.random() * 90, 0.16);
     };
     if (ctx.state === "suspended") {
       ctx.resume().then(schedule).catch(() => {});
@@ -721,8 +719,8 @@ const collectFishIntoTank = (count, origin) => {
   const water = document.getElementById("fish-tank-water");
   if (!water || !count) return;
   const tankRect = water.getBoundingClientRect();
-  const fishW = Math.max(26, Math.min(42, tankRect.width * 0.11));
-  const fishH = fishW * 0.52;
+  const fishW = Math.max(28, Math.min(46, tankRect.width * 0.12));
+  const fishH = fishW * FISH_ASPECT;
   const swimPad = 12;
 
   const sendOne = (i) => {
@@ -733,8 +731,10 @@ const collectFishIntoTank = (count, origin) => {
     flyer.className = "tank-fish tank-fish-flying";
     flyer.style.width = fishW + "px";
     flyer.style.height = fishH + "px";
-    flyer.style.left = origin.x - fishW / 2 + "px";
-    flyer.style.top = origin.y - fishH / 2 + "px";
+    const startX = origin.x - fishW / 2;
+    const startY = origin.y - fishH / 2;
+    flyer.style.left = startX + "px";
+    flyer.style.top = startY + "px";
     document.body.appendChild(flyer);
 
     const liveTank = water.getBoundingClientRect();
@@ -743,13 +743,19 @@ const collectFishIntoTank = (count, origin) => {
     const destX = liveTank.left + swimPad + Math.random() * Math.max(1, maxX);
     const destY = liveTank.top + swimPad + Math.random() * Math.max(1, maxY);
     const flip = Math.random() > 0.5;
+    const peakX = startX + (destX - startX) * 0.48;
+    const peakY = Math.min(startY, destY) - Math.max(78, Math.abs(destX - startX) * 0.28);
+    const face = flip ? "scaleX(-1) " : "";
 
-    requestAnimationFrame(() => {
-      flyer.style.transition = `left ${FISH_FLY_MS}ms ease-in, top ${FISH_FLY_MS}ms cubic-bezier(.2,.7,.2,1), transform ${FISH_FLY_MS}ms ease`;
-      flyer.style.left = destX + "px";
-      flyer.style.top = destY + "px";
-      flyer.style.transform = flip ? "scaleX(-1)" : "scaleX(1)";
-    });
+    flyer.animate(
+      [
+        { left: startX + "px", top: startY + "px", transform: face + "rotate(-16deg) scale(1)" },
+        { left: peakX + "px", top: peakY + "px", transform: face + "rotate(10deg) scale(1.06)", offset: 0.42 },
+        { left: destX + "px", top: (destY - 10) + "px", transform: face + "rotate(-6deg) scale(1)", offset: 0.82 },
+        { left: destX + "px", top: destY + "px", transform: face + "rotate(0deg) scale(1)" },
+      ],
+      { duration: FISH_FLY_MS, easing: "cubic-bezier(.2,.75,.25,1)", fill: "forwards" }
+    );
 
     window.setTimeout(() => {
       flyer.remove();
@@ -915,7 +921,7 @@ const drawWheelPreview = (canvas, sectors) => {
   const arc = (2 * PI) / tot;
   const wheelInset = Math.max(3, size * 0.028);
   const drawRadius = rad - wheelInset;
-  const rimWidth = Math.max(2, size * 0.02);
+  const rimWidth = Math.max(1, size * 0.01);
   const hubRadius = size * 0.064;
 
   const paint = () => {
@@ -987,7 +993,7 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
   const wheelInset = 14;
   const drawRadius = rad - wheelInset;
   const hubRadius = 32;
-  const rimWidth = 5;
+  const rimWidth = 2.5;
   const POINTER_DEG = 270; // fixed pointer at top of wheel (canvas degrees, clockwise from east)
 
   /* spin dynamics — hold = constant pace; release = launch + friction coast */

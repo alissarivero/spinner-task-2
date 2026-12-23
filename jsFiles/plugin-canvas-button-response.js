@@ -71,7 +71,7 @@ var jsPsychCanvasButtonResponse = (function (jspsych) {
               pretty_name: "Max spins",
               default: 12,
           },
-          /** If false, hide the collected-faces score board. */
+          /** If false, hide the fish tank. */
           show_score_board: {
               type: jspsych.ParameterType.BOOL,
               pretty_name: "Show score board",
@@ -106,9 +106,8 @@ var jsPsychCanvasButtonResponse = (function (jspsych) {
           var html =
               '<button type="button" id="spinner-round-stop" class="spinner-round-stop" hidden disabled><span class="spinner-round-stop-label">Next</span><span class="spinner-round-stop-arrow" aria-hidden="true"></span></button>' +
               (showScoreBoard
-                ? '<div class="score-board">' +
-                  '<div class="score-board-title">Collected Faces</div>' +
-                  '<div class="score-board-faces" id="collected-faces"></div>' +
+                ? '<div class="fish-tank" id="fish-tank" aria-label="Fish tank">' +
+                  '<div class="fish-tank-water" id="fish-tank-water"></div>' +
                   "</div>"
                 : "") +
               (promptAbove ? promptHtml : "") +

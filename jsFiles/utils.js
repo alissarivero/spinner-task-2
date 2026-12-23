@@ -83,9 +83,9 @@ const CSV_TRIAL_FIELDS = [
     "high_outcome_order", "medium_outcome_order", "half51_outcome_order",
     "distractor_seed", "distractor_schedule",
     // answers
-    "rt", "response", "liking", "liking_label", "flow", "happiness", "happiness_label",
+    "rt", "response", "fun", "fun_label", "liking", "liking_label", "flow", "focus", "focus_label",
     "training_question", "left_face", "right_face", "chosen_face", "correct", "attempt", "confirmed",
-    "happiness_training_q", "thumbs_training_q", "load_time", "view_history",
+    "liking_training_q", "thumbs_training_q", "focus_training_q", "load_time", "view_history",
     "gender", "age", "ethnicity", "english", "finalWord",
     // wheel screen (layout at the start of the wheel)
     "score", "n_spins",
@@ -577,25 +577,147 @@ const speakTrainingSound = (sound) => {
     window.speechSynthesis.speak(utter);
 };
 
-// preload face images once
-const faceImages = {};
-const preloadFaceImages = (sectors) => {
-  const paths = [...new Set(sectors.map(s => s.face).filter(Boolean))];
-  return Promise.all(paths.map((src) => {
-    if (faceImages[src] && faceImages[src].complete) {
-      return Promise.resolve(faceImages[src]);
+const GOLDFISH_SRC = "./img/goldfish.png";
+const goldfishImage = { img: null };
+
+const preloadGoldfish = () => {
+  if (goldfishImage.img && goldfishImage.img.complete && goldfishImage.img.naturalWidth > 0) {
+    return Promise.resolve(goldfishImage.img);
+  }
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      goldfishImage.img = img;
+      resolve(img);
+    };
+    img.onerror = () => resolve(null);
+    img.src = GOLDFISH_SRC;
+    goldfishImage.img = img;
+  });
+};
+
+const sectorsNeedFish = (sectors) =>
+  Array.isArray(sectors) && sectors.some((s) => s && s.value > 0);
+
+// Place `count` goldfish along the outer arc of a wedge, plus a gold numeral
+// toward the hub. Coordinates are relative to the wheel center; `midAng` is
+// the wedge bisector in canvas radians (0 = east, clockwise).
+const drawWedgePrize = (ctx, count, midAng, arc, drawRadius, canvasSize, highlight) => {
+  const img = goldfishImage.img;
+  if (!count || !img || !img.complete || img.naturalWidth <= 0) return;
+
+  const fishW = canvasSize * (count >= 5 ? 0.108 : count >= 4 ? 0.118 : count >= 3 ? 0.132 : count >= 2 ? 0.15 : 0.20);
+  const fishH = fishW * (img.naturalHeight / img.naturalWidth);
+  const pad = arc * 0.16;
+  const start = midAng - arc / 2 + pad;
+  const sweep = Math.max(0.001, arc - 2 * pad);
+  const slots = [];
+  if (count <= 3) {
+    for (let k = 0; k < count; k++) {
+      slots.push({ ring: 0, t: count === 1 ? 0.36 : k / (count - 1) });
     }
-    return new Promise((resolve) => {
-      const img = new Image();
-      img.onload = () => {
-        faceImages[src] = img;
-        resolve(img);
-      };
-      img.onerror = () => resolve(null);
-      img.src = src;
-      faceImages[src] = img;
+  } else if (count === 4) {
+    slots.push({ ring: 0, t: 0.12 }, { ring: 0, t: 0.40 }, { ring: 0, t: 0.68 }, { ring: 1, t: 0.88 });
+  } else {
+    slots.push(
+      { ring: 0, t: 0.06 }, { ring: 0, t: 0.30 }, { ring: 0, t: 0.54 }, { ring: 0, t: 0.78 },
+      { ring: 1, t: 0.92 }
+    );
+  }
+
+  for (const slot of slots) {
+    const a = start + slot.t * sweep;
+    const fishR = drawRadius * (slot.ring ? 0.56 : 0.74);
+    ctx.save();
+    ctx.translate(Math.cos(a) * fishR, Math.sin(a) * fishR);
+    ctx.drawImage(img, -fishW / 2, -fishH / 2, fishW, fishH);
+    ctx.restore();
+  }
+
+  const numR = drawRadius * 0.38;
+  ctx.save();
+  ctx.translate(Math.cos(midAng) * numR, Math.sin(midAng) * numR);
+  ctx.fillStyle = "#c8962e";
+  ctx.font = `700 ${Math.round(canvasSize * 0.13)}px Georgia, "Times New Roman", serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(String(count), 0, 0);
+  ctx.restore();
+
+  if (highlight) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.strokeStyle = "#c8962e";
+    ctx.lineWidth = Math.max(3, canvasSize * 0.012);
+    ctx.arc(0, 0, drawRadius - 2, midAng - arc / 2, midAng + arc / 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+};
+
+const wedgeScreenPoint = (canvas, idx, tot, wheelAngleDeg, radiusFrac) => {
+  const box = canvas.getBoundingClientRect();
+  const cx = box.left + box.width / 2;
+  const cy = box.top + box.height / 2;
+  const midDeg = (idx + 0.5) * (360 / tot) + wheelAngleDeg;
+  const a = (midDeg * Math.PI) / 180;
+  const r = (box.width / 2) * radiusFrac;
+  return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r };
+};
+
+const collectFishIntoTank = (count, origin) => {
+  const water = document.getElementById("fish-tank-water");
+  if (!water || !count) return;
+  const tankRect = water.getBoundingClientRect();
+  const fishW = Math.max(26, Math.min(42, tankRect.width * 0.11));
+  const fishH = fishW * 0.52;
+  const swimPad = 12;
+
+  for (let i = 0; i < count; i++) {
+    const flyer = document.createElement("img");
+    flyer.src = GOLDFISH_SRC;
+    flyer.alt = "";
+    flyer.className = "tank-fish tank-fish-flying";
+    const startX = origin.x - fishW / 2 + (i - (count - 1) / 2) * 10;
+    const startY = origin.y - fishH / 2;
+    flyer.style.width = fishW + "px";
+    flyer.style.height = fishH + "px";
+    flyer.style.left = startX + "px";
+    flyer.style.top = startY + "px";
+    document.body.appendChild(flyer);
+
+    const maxX = Math.max(0, tankRect.width - fishW - swimPad * 2);
+    const maxY = Math.max(0, tankRect.height - fishH - swimPad * 2);
+    const destX = tankRect.left + swimPad + Math.random() * Math.max(1, maxX);
+    const destY = tankRect.top + swimPad + Math.random() * Math.max(1, maxY);
+    const flip = Math.random() > 0.5;
+
+    requestAnimationFrame(() => {
+      flyer.style.transition = "left 0.95s ease-in, top 0.95s cubic-bezier(.2,.7,.2,1), transform 0.95s ease";
+      flyer.style.left = destX + "px";
+      flyer.style.top = destY + "px";
+      flyer.style.transform = flip ? "scaleX(-1)" : "scaleX(1)";
     });
-  }));
+
+    window.setTimeout(() => {
+      flyer.remove();
+      if (!water.isConnected) return;
+      const settled = document.createElement("img");
+      settled.src = GOLDFISH_SRC;
+      settled.alt = "";
+      settled.className = "tank-fish" + (flip ? " tank-fish-flip" : "");
+      settled.style.width = fishW + "px";
+      settled.style.height = fishH + "px";
+      const live = water.getBoundingClientRect();
+      const left = Math.min(Math.max(swimPad, destX - live.left), Math.max(swimPad, live.width - fishW - swimPad));
+      const top = Math.min(Math.max(swimPad, destY - live.top), Math.max(swimPad, live.height - fishH - swimPad));
+      settled.style.left = left + "px";
+      settled.style.top = top + "px";
+      settled.style.animationDelay = (Math.random() * 2.4).toFixed(2) + "s";
+      settled.style.animationDuration = (3.2 + Math.random() * 2.2).toFixed(2) + "s";
+      water.appendChild(settled);
+    }, 980);
+  }
 };
 
 // outcome tones for faces 1, 2, 4, 5
@@ -885,8 +1007,6 @@ const drawWheelPreview = (canvas, sectors) => {
   const wheelInset = Math.max(3, size * 0.028);
   const drawRadius = rad - wheelInset;
   const rimWidth = Math.max(2, size * 0.02);
-  const faceSize = size * 0.22;
-  const faceOffsetY = -size * 0.31;
   const hubRadius = size * 0.064;
 
   const paint = () => {
@@ -910,12 +1030,7 @@ const drawWheelPreview = (canvas, sectors) => {
       ctx.stroke();
 
       ctx.translate(rad, rad);
-      ctx.rotate((ang + arc / 2) + arc);
-      const faceSrc = sectors[i].face;
-      const img = faceSrc ? faceImages[faceSrc] : null;
-      if (img && img.complete && img.naturalWidth > 0) {
-        ctx.drawImage(img, -faceSize / 2, faceOffsetY - faceSize / 2, faceSize, faceSize);
-      }
+      drawWedgePrize(ctx, sectors[i].value, ang + arc / 2, arc, drawRadius, size, false);
       ctx.restore();
     }
     ctx.restore();
@@ -935,7 +1050,11 @@ const drawWheelPreview = (canvas, sectors) => {
     ctx.stroke();
   };
 
-  return preloadFaceImages(sectors).then(paint);
+  if (!sectorsNeedFish(sectors)) {
+    paint();
+    return Promise.resolve();
+  }
+  return preloadGoldfish().then(paint);
 };
 
 // code for spinner task
@@ -944,8 +1063,8 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
   /* get context */
   const ctx = canvas.getContext("2d"); 
 
-  /* get collected-faces tray */
-  const collectedFacesEl = document.getElementById("collected-faces");
+  /* get fish tank */
+  const collectedFacesEl = document.getElementById("fish-tank");
 
   /* get wheel properties */
   let wheelWidth = canvas.getBoundingClientRect()['width'];
@@ -956,8 +1075,6 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
   const rad = canvas.width / 2; // radius of wheel (canvas pixels)
   const PI = Math.PI;
   const arc = (2 * PI) / tot; // arc sizes in radians
-  const faceSize = 110;
-  const faceOffsetY = -155;
   const wheelInset = 14;
   const drawRadius = rad - wheelInset;
   const hubRadius = 32;
@@ -1004,7 +1121,7 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
   };
 
   // Where the needle and wheel are depends on window size, zoom, scrolling, and
-  // the collected-faces tray above the wheel, so the layout is re-measured and a
+  // the fish tank above the wheel, so the layout is re-measured and a
   // new entry is logged (with its time) whenever any of it changes.
   // needle: #spin is a zero-size anchor on the rim; its red ::after flapper is
   // rotated 180deg about that anchor, so it hangs straight down from it
@@ -1051,7 +1168,7 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
   let hideTimer = null;
   const DISTRACTOR_EDGE = 30;      // px kept clear of the viewport edge
   const DISTRACTOR_WHEEL_GAP = 50; // px kept clear outside the wheel rim
-  const DISTRACTOR_TRAY_GAP = 30;  // px kept clear around the collected-faces tray
+  const DISTRACTOR_TRAY_GAP = 30;  // px kept clear around the fish tank
   const DISTRACTOR_MIN_MOVE = 200; // px from the previous shape's spot
   let lastDistractorSpot = null;
   let distractorLayer = document.getElementById("spin-distractors");
@@ -1287,22 +1404,16 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      // FACE IMAGE
       ctx.translate(rad, rad);
-      ctx.rotate((ang + arc / 2) + arc);
-      const faceSrc = sectorsList[i].face;
-      const img = faceSrc ? faceImages[faceSrc] : null;
-      const faceRadius = faceOffsetY * (drawRadius / rad);
-      if (img && img.complete) {
-        ctx.drawImage(img, -faceSize / 2, faceRadius - faceSize / 2, faceSize, faceSize);
-        if (isSpinning && i === highlightIndex) {
-          ctx.beginPath();
-          ctx.strokeStyle = "#000";
-          ctx.lineWidth = 6;
-          ctx.arc(0, faceRadius, faceSize / 2 + 4, 0, 2 * PI);
-          ctx.stroke();
-        }
-      }
+      drawWedgePrize(
+        ctx,
+        sectorsList[i].value,
+        ang + arc / 2,
+        arc,
+        drawRadius,
+        canvas.width,
+        isLanding && i === highlightIndex
+      );
       ctx.restore();
     }
 
@@ -1334,17 +1445,13 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
     ctx.fill();
   };
 
-  const updateScore = (points, color, faceSrc) => {
+  const updateScore = (points, sectorIndex) => {
     score += points;
     spinnerData.score = score;
     spinnerData.isSpinning = true;
-    if (collectedFacesEl && faceSrc) {
-      const img = document.createElement("img");
-      img.onload = measureGeometry; // a new tray row can push the wheel down
-      img.src = faceSrc;
-      img.alt = String(points);
-      img.className = "collected-face";
-      collectedFacesEl.appendChild(img);
+    if (collectedFacesEl && points > 0) {
+      const origin = wedgeScreenPoint(canvas, sectorIndex, tot, currentAngle, 0.62);
+      collectFishIntoTank(points, origin);
       measureGeometry();
     }
     setTimeout(() => {
@@ -1364,7 +1471,7 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
       if (spaceHeld) {
         startSpin(true);
       }
-    }, 1000);
+    }, 1400);
   };
 
   let stopConfetti = null;
@@ -1413,7 +1520,7 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
       playFaceSound(sector.value);
     }
     fireTrigger("land");
-    updateScore(sector.value, sector.color, sector.face);
+    updateScore(sector.value, idx);
     if (forcedValueQueue && forcedValueQueue.length > 0) {
       forcedValueQueue.shift();
     }
@@ -1597,7 +1704,8 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
     }
   };
 
-  preloadFaceImages(sectors).then(() => {
+  const ready = sectorsNeedFish(sectors) ? preloadGoldfish() : Promise.resolve();
+  ready.then(() => {
     if (!active) return;
     drawSector(sectors, null);
     // first sight of the wedges — spin 1's "wedges_visible" moment

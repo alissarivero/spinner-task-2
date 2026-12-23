@@ -20,7 +20,7 @@ const exp = (function() {
 
             `<div class='parent'>
                 <p>You will spin each wheel at least <strong>4 times</strong>.</p>
-                <p>After each wheel, you'll say how much you liked it and how happy you feel.</p>
+                <p>After each wheel, you'll say how fun it was, how much you liked it, and how focused you were.</p>
             </div>`,
         ],
     };
@@ -356,6 +356,22 @@ const exp = (function() {
         },
     };
 
+    // left → right: 1 = Really Not Fun … 5 = Really Fun
+    const funLabels = [
+        "Really Not Fun",
+        "Not Fun",
+        "Okay",
+        "Fun",
+        "Really Fun",
+    ];
+
+    const funThumbButtons = funLabels.map((label, i) =>
+        `<button class="jspsych-btn liking-thumb-btn" type="button">` +
+        `<span class="liking-thumb-icon liking-thumb-${i}" aria-hidden="true"></span>` +
+        `<span class="liking-thumb-label">${label}</span>` +
+        `</button>`
+    );
+
     // left → right: 1 = Really Don't Like … 5 = Really Like
     const likingLabels = [
         "Really Don't Like",
@@ -365,26 +381,26 @@ const exp = (function() {
         "Really Like",
     ];
 
-    const likingThumbButtons = likingLabels.map((label, i) =>
-        `<button class="jspsych-btn liking-thumb-btn" type="button">` +
-        `<span class="liking-thumb-icon liking-thumb-${i}" aria-hidden="true"></span>` +
-        `<span class="liking-thumb-label">${label}</span>` +
-        `</button>`
-    );
-
-    // left → right: 1 = Really Sad … 5 = Really Happy
-    const happinessLabels = [
-        "Really Sad",
-        "Sad",
-        "Okay",
-        "Happy",
-        "Really Happy",
-    ];
-
-    const happinessFaceButtons = happinessLabels.map((label, i) =>
+    const likingFaceButtons = likingLabels.map((label, i) =>
         `<button class="jspsych-btn happiness-face-btn" type="button">` +
         `<span class="happiness-face-icon happiness-face-${i}" aria-hidden="true"></span>` +
         `<span class="happiness-face-label">${label}</span>` +
+        `</button>`
+    );
+
+    // left → right: 1 = Really Not Focused … 5 = Really Focused
+    const focusLabels = [
+        "Really Not Focused",
+        "Not Focused",
+        "Okay",
+        "Focused",
+        "Really Focused",
+    ];
+
+    const focusBrainButtons = focusLabels.map((label, i) =>
+        `<button class="jspsych-btn focus-brain-btn" type="button">` +
+        `<span class="focus-brain-icon focus-brain-${i}" aria-hidden="true"></span>` +
+        `<span class="focus-brain-label">${label}</span>` +
         `</button>`
     );
 
@@ -499,7 +515,7 @@ const exp = (function() {
         "transition_play_game"
     );
     p.facesTransition = makeBackdropTransition(
-        "You will see spinners with faces on them",
+        "You will see spinners with fish on them. More fish is better!",
         "transition_faces"
     );
     p.chooseTransition = makeBackdropTransition(
@@ -508,35 +524,52 @@ const exp = (function() {
     );
 
     // teach thumbs scale + two confirmed practice questions
-    const likingConfirmPhrase = (label, topic) => {
+    const funConfirmPhrase = (label, topic) => {
         switch (label) {
-            case "Really Like":
-                return `You really like ${topic}`;
-            case "Like":
-                return `You like ${topic}`;
+            case "Really Fun":
+                return `You think ${topic} is really fun`;
+            case "Fun":
+                return `You think ${topic} is fun`;
             case "Okay":
                 return `You think ${topic} is okay`;
-            case "Don't Like":
-                return `You don't like ${topic}`;
-            case "Really Don't Like":
-                return `You really don't like ${topic}`;
+            case "Not Fun":
+                return `You think ${topic} is not fun`;
+            case "Really Not Fun":
+                return `You think ${topic} is really not fun`;
             default:
                 return `You chose: ${label}`;
         }
     };
 
-    const happinessConfirmPhrase = (label) => {
+    const likingConfirmPhrase = (label) => {
         switch (label) {
-            case "Really Sad":
-                return "You are really sad";
-            case "Sad":
-                return "You are sad";
+            case "Really Don't Like":
+                return "You really don't like it";
+            case "Don't Like":
+                return "You don't like it";
+            case "Okay":
+                return "You think it is okay";
+            case "Like":
+                return "You like it";
+            case "Really Like":
+                return "You really like it";
+            default:
+                return `You chose: ${label}`;
+        }
+    };
+
+    const focusConfirmPhrase = (label) => {
+        switch (label) {
+            case "Really Not Focused":
+                return "You are really not focused";
+            case "Not Focused":
+                return "You are not focused";
             case "Okay":
                 return "You feel okay";
-            case "Happy":
-                return "You are happy";
-            case "Really Happy":
-                return "You are really happy";
+            case "Focused":
+                return "You are focused";
+            case "Really Focused":
+                return "You are really focused";
             default:
                 return `You chose: ${label}`;
         }
@@ -551,8 +584,8 @@ const exp = (function() {
             stimulus: `<div class="parent liking-prompt">
                 <p><strong>${prompt}</strong></p>
             </div>`,
-            choices: likingLabels.slice(),
-            button_html: likingThumbButtons.slice(),
+            choices: funLabels.slice(),
+            button_html: funThumbButtons.slice(),
             margin_vertical: "8px",
             margin_horizontal: "10px",
             data: { phase: "thumbs_training", thumbs_training_q: questionId },
@@ -563,8 +596,8 @@ const exp = (function() {
             },
             on_finish: function(data) {
                 pendingChoice = data.response;
-                data.liking = data.response + 1; // 1 = Really Don't Like … 5 = Really Like
-                data.liking_label = likingLabels[data.response];
+                data.fun = data.response + 1; // 1 = Really Not Fun … 5 = Really Fun
+                data.fun_label = funLabels[data.response];
             },
             post_trial_gap: 300,
         };
@@ -572,8 +605,8 @@ const exp = (function() {
         const confirm = {
             type: jsPsychHtmlButtonResponse,
             stimulus: function() {
-                const label = likingLabels[pendingChoice] || "";
-                const phrase = likingConfirmPhrase(label, topic);
+                const label = funLabels[pendingChoice] || "";
+                const phrase = funConfirmPhrase(label, topic);
                 const colorClass = `thumbs-confirm-picked-${pendingChoice}`;
                 return `<div class="parent thumbs-confirm">
                     <div class="thumbs-confirm-picked ${colorClass}">${phrase}</div>
@@ -589,8 +622,8 @@ const exp = (function() {
             on_finish: function(data) {
                 confirmed = data.response === 0;
                 data.confirmed = confirmed;
-                data.liking = pendingChoice + 1;
-                data.liking_label = likingLabels[pendingChoice];
+                data.fun = pendingChoice + 1;
+                data.fun_label = funLabels[pendingChoice];
             },
             post_trial_gap: 300,
         };
@@ -603,7 +636,19 @@ const exp = (function() {
         };
     };
 
-    const makeHappinessCheck = (questionId, prompt) => {
+    const makeScaleCheck = ({
+        questionId,
+        prompt,
+        labels,
+        buttons,
+        rowClass,
+        phase,
+        confirmPhase,
+        questionField,
+        valueField,
+        labelField,
+        confirmPhrase,
+    }) => {
         let pendingChoice = null;
         let confirmed = false;
 
@@ -612,20 +657,20 @@ const exp = (function() {
             stimulus: `<div class="parent liking-prompt">
                 <p><strong>${prompt}</strong></p>
             </div>`,
-            choices: happinessLabels.slice(),
-            button_html: happinessFaceButtons.slice(),
+            choices: labels.slice(),
+            button_html: buttons.slice(),
             margin_vertical: "8px",
             margin_horizontal: "10px",
-            data: { phase: "happiness_training", happiness_training_q: questionId },
+            data: { phase, [questionField]: questionId },
             on_load: function() {
                 confirmed = false;
                 const group = document.getElementById("jspsych-html-button-response-btngroup");
-                if (group) group.classList.add("happiness-face-row");
+                if (group) group.classList.add(rowClass);
             },
             on_finish: function(data) {
                 pendingChoice = data.response;
-                data.happiness = data.response + 1; // 1 = Really Sad … 5 = Really Happy
-                data.happiness_label = happinessLabels[data.response];
+                data[valueField] = data.response + 1;
+                data[labelField] = labels[data.response];
             },
             post_trial_gap: 300,
         };
@@ -633,8 +678,8 @@ const exp = (function() {
         const confirm = {
             type: jsPsychHtmlButtonResponse,
             stimulus: function() {
-                const label = happinessLabels[pendingChoice] || "";
-                const phrase = happinessConfirmPhrase(label);
+                const label = labels[pendingChoice] || "";
+                const phrase = confirmPhrase(label);
                 const colorClass = `thumbs-confirm-picked-${pendingChoice}`;
                 return `<div class="parent thumbs-confirm">
                     <div class="thumbs-confirm-picked ${colorClass}">${phrase}</div>
@@ -646,12 +691,12 @@ const exp = (function() {
                 `<button class="jspsych-btn thumbs-confirm-choice" type="button">%choice%</button>`,
                 `<button class="jspsych-btn thumbs-confirm-choice" type="button">%choice%</button>`,
             ],
-            data: { phase: "happiness_training_confirm", happiness_training_q: questionId },
+            data: { phase: confirmPhase, [questionField]: questionId },
             on_finish: function(data) {
                 confirmed = data.response === 0;
                 data.confirmed = confirmed;
-                data.happiness = pendingChoice + 1;
-                data.happiness_label = happinessLabels[pendingChoice];
+                data[valueField] = pendingChoice + 1;
+                data[labelField] = labels[pendingChoice];
             },
             post_trial_gap: 300,
         };
@@ -663,6 +708,34 @@ const exp = (function() {
             },
         };
     };
+
+    const makeLikingCheck = (questionId, prompt) => makeScaleCheck({
+        questionId,
+        prompt,
+        labels: likingLabels,
+        buttons: likingFaceButtons,
+        rowClass: "happiness-face-row",
+        phase: "liking_training",
+        confirmPhase: "liking_training_confirm",
+        questionField: "liking_training_q",
+        valueField: "liking",
+        labelField: "liking_label",
+        confirmPhrase: likingConfirmPhrase,
+    });
+
+    const makeFocusCheck = (questionId, prompt) => makeScaleCheck({
+        questionId,
+        prompt,
+        labels: focusLabels,
+        buttons: focusBrainButtons,
+        rowClass: "focus-brain-row",
+        phase: "focus_training",
+        confirmPhase: "focus_training_confirm",
+        questionField: "focus_training_q",
+        valueField: "focus",
+        labelField: "focus_label",
+        confirmPhrase: focusConfirmPhrase,
+    });
 
     // Objective "which face is better?" check: feedback + retry until correct
     const makeCompareCheck = ({
@@ -675,6 +748,7 @@ const exp = (function() {
         feedbackPhase,
         onLoad,
         scoreChosen,
+        prompt = "Which face is better?",
     }) => {
         let lastCorrect = false;
         let attempt = 0;
@@ -682,7 +756,7 @@ const exp = (function() {
         const compare = {
             type: jsPsychHtmlButtonResponse,
             stimulus: `<div class='parent face-compare'>
-                <p><strong>Question ${question}: Which face is better?</strong></p>
+                <p><strong>Question ${question}: ${prompt}</strong></p>
             </div>`,
             choices,
             button_html: buttonHtml,
@@ -785,41 +859,42 @@ const exp = (function() {
         post_trial_gap: 300,
     });
 
-    // early happiness faces training (scale used for "how happy" DV)
-    const happinessCompareItems = [
-        { left: 4, right: 1, question: 1 }, // Really Happy vs Sad
-        { left: 0, right: 2, question: 2 }, // Really Sad vs Okay
+    // early faces training (scale used for the liking DV)
+    const likingCompareItems = [
+        { left: 4, right: 1, question: 1 }, // Really Like vs Don't Like
+        { left: 0, right: 2, question: 2 }, // Really Don't Like vs Okay
     ];
 
-    p.happinessTraining = {
+    p.likingTraining = {
         timeline: [
             {
                 type: jsPsychHtmlButtonResponse,
                 stimulus: `<div class="parent">
                     <p><strong>Before we play the game, I want to show you these faces.</strong></p>
-                    <p>You can use these faces to tell me how happy you are.</p>
+                    <p>You can use these faces to tell me how much you like something.</p>
                 </div>`,
                 choices: ["Continue"],
-                data: { phase: "happiness_training_intro" },
+                data: { phase: "liking_training_intro" },
                 post_trial_gap: 400,
             },
             makeScaleTeach({
-                labels: happinessLabels,
-                buttonsHtml: happinessFaceButtons,
+                labels: likingLabels,
+                buttonsHtml: likingFaceButtons,
                 rowClass: "happiness-face-row",
-                phase: "happiness_training_scale",
+                phase: "liking_training_scale",
             }),
-            ...happinessCompareItems.map((q) => makeCompareCheck({
+            ...likingCompareItems.map((q) => makeCompareCheck({
                 question: q.question,
                 left: q.left + 1,
                 right: q.right + 1,
-                choices: [happinessLabels[q.left], happinessLabels[q.right]],
+                choices: [likingLabels[q.left], likingLabels[q.right]],
                 buttonHtml: [
-                    happinessFaceButtons[q.left],
-                    happinessFaceButtons[q.right],
+                    likingFaceButtons[q.left],
+                    likingFaceButtons[q.right],
                 ],
-                dataExtra: { phase: "happiness_training_compare" },
-                feedbackPhase: "happiness_training_compare_feedback",
+                prompt: "Which face shows more liking?",
+                dataExtra: { phase: "liking_training_compare" },
+                feedbackPhase: "liking_training_compare_feedback",
                 onLoad: function() {
                     const group = document.getElementById("jspsych-html-button-response-btngroup");
                     if (group) group.classList.add("happiness-face-row");
@@ -832,7 +907,7 @@ const exp = (function() {
                     };
                 },
             })),
-            makeHappinessCheck("how_happy_now", "Can you tell me how happy you are right now?"),
+            makeLikingCheck("how_much_like_now", "Can you tell me how much you like this game so far?"),
         ],
     };
 
@@ -842,20 +917,72 @@ const exp = (function() {
                 type: jsPsychHtmlButtonResponse,
                 stimulus: `<div class="parent">
                     <p><strong>Great! Now I want to show you these thumbs.</strong></p>
-                    <p>You can use them to tell how much you like something.</p>
+                    <p>You can use them to tell how fun something is.</p>
                 </div>`,
                 choices: ["Continue"],
                 data: { phase: "thumbs_training_intro" },
                 post_trial_gap: 400,
             },
             makeScaleTeach({
-                labels: likingLabels,
-                buttonsHtml: likingThumbButtons,
+                labels: funLabels,
+                buttonsHtml: funThumbButtons,
                 rowClass: "liking-thumb-row",
                 phase: "thumbs_training_scale",
             }),
-            makeThumbsCheck("ice_cream", "How much do you like ice cream?", "ice cream"),
-            makeThumbsCheck("ice_cream_dirt", "How much do you like ice cream with dirt on it?", "ice cream with dirt on it"),
+            makeThumbsCheck("ice_cream", "How fun is ice cream?", "ice cream"),
+            makeThumbsCheck("ice_cream_dirt", "How fun is ice cream with dirt on it?", "ice cream with dirt on it"),
+        ],
+    };
+
+    const focusCompareItems = [
+        { left: 4, right: 1, question: 1 }, // Really Focused vs Not Focused
+        { left: 0, right: 2, question: 2 }, // Really Not Focused vs Okay
+    ];
+
+    p.focusTraining = {
+        timeline: [
+            {
+                type: jsPsychHtmlButtonResponse,
+                stimulus: `<div class="parent">
+                    <p><strong>Now I want to show you these brains.</strong></p>
+                    <p>You can use them to tell me how focused you are.</p>
+                    <p><img src="./img/focus_person.png" alt="" class="focus-person-img" /></p>
+                </div>`,
+                choices: ["Continue"],
+                data: { phase: "focus_training_intro" },
+                post_trial_gap: 400,
+            },
+            makeScaleTeach({
+                labels: focusLabels,
+                buttonsHtml: focusBrainButtons,
+                rowClass: "focus-brain-row",
+                phase: "focus_training_scale",
+            }),
+            ...focusCompareItems.map((q) => makeCompareCheck({
+                question: q.question,
+                left: q.left + 1,
+                right: q.right + 1,
+                choices: [focusLabels[q.left], focusLabels[q.right]],
+                buttonHtml: [
+                    focusBrainButtons[q.left],
+                    focusBrainButtons[q.right],
+                ],
+                prompt: "Which shows more focus?",
+                dataExtra: { phase: "focus_training_compare" },
+                feedbackPhase: "focus_training_compare_feedback",
+                onLoad: function() {
+                    const group = document.getElementById("jspsych-html-button-response-btngroup");
+                    if (group) group.classList.add("focus-brain-row");
+                },
+                scoreChosen: (response) => {
+                    const chosenIdx = [q.left, q.right][response];
+                    return {
+                        chosen_face: chosenIdx + 1,
+                        correct: chosenIdx === Math.max(q.left, q.right),
+                    };
+                },
+            })),
+            makeFocusCheck("how_focused_now", "Can you tell me how focused you are right now?"),
         ],
     };
 
@@ -866,17 +993,24 @@ const exp = (function() {
         post_trial_gap: 500,
     };
 
+    const fishGroupHtml = (count, iconClass) =>
+        `<span class="prize-fish-group prize-fish-group-${count}">` +
+        Array.from({ length: count }, () =>
+            `<img src="./img/goldfish.png" alt="" class="${iconClass}" />`
+        ).join("") +
+        `</span>`;
+
     const faceTrainingItems = [
-        { value: 1, label: "Very bad", face: "./img/new-faces/1.png" },
-        { value: 2, label: "Bad", face: "./img/new-faces/2.png" },
-        { value: 3, label: "Okay", face: "./img/new-faces/3.png" },
-        { value: 4, label: "Good", face: "./img/new-faces/4.png" },
-        { value: 5, label: "Very Good", face: "./img/new-faces/5.png" },
+        { value: 1, label: "1 fish" },
+        { value: 2, label: "2 fish" },
+        { value: 3, label: "3 fish" },
+        { value: 4, label: "4 fish" },
+        { value: 5, label: "5 fish" },
     ];
 
     const prizeFaceButtons = faceTrainingItems.map((item) =>
         `<button class="jspsych-btn prize-face-btn" type="button">` +
-        `<img src="${item.face}" alt="${item.label}" class="prize-face-img" />` +
+        fishGroupHtml(item.value, "prize-fish-icon") +
         `<span class="prize-face-label">${item.label}</span>` +
         `</button>`
     );
@@ -884,7 +1018,7 @@ const exp = (function() {
     p.faceTraining = makeScaleTeach({
         labels: faceTrainingItems.map((f) => f.label),
         buttonsHtml: prizeFaceButtons,
-        rowClass: "prize-face-row",
+        rowClass: "prize-face-row prize-fish-row",
         phase: "prize_face_training",
         onRevealItem: (i) => {
             const item = faceTrainingItems[i];
@@ -895,13 +1029,9 @@ const exp = (function() {
             } else if (item.value === 1 || item.value === 2 || item.value === 4) {
                 playFaceSound(item.value);
             }
-            // face 3: silent
+            // 3 fish: silent
         },
     });
-
-    const faceByValue = Object.fromEntries(
-        faceTrainingItems.map((item) => [item.value, item])
-    );
 
     const faceCompareItems = [
         { left: 5, right: 2, question: 1 },
@@ -917,14 +1047,15 @@ const exp = (function() {
             choices: [String(q.left), String(q.right)],
             buttonHtml: [
                 `<button class="jspsych-btn face-choice-btn">
-                    <img src="${faceByValue[q.left].face}" alt="Face ${q.left}" class="face-choice-img" />
+                    <span class="fish-choice-group">${fishGroupHtml(q.left, "prize-fish-icon")}</span>
                 </button>`,
                 `<button class="jspsych-btn face-choice-btn">
-                    <img src="${faceByValue[q.right].face}" alt="Face ${q.right}" class="face-choice-img" />
+                    <span class="fish-choice-group">${fishGroupHtml(q.right, "prize-fish-icon")}</span>
                 </button>`,
             ],
             dataExtra: { phase: "prize_face_compare" },
             feedbackPhase: "prize_face_compare_feedback",
+            prompt: "Which has more fish?",
             scoreChosen: (response) => {
                 const chosen = [q.left, q.right][response];
                 return {
@@ -966,13 +1097,13 @@ const exp = (function() {
     */
 
 
-    // face wedges (value 1–5)
+    // fish wedges (value = fish count, 1–5)
     const wedges = {
-        one:   { value: 1, color: "#ffffff", face: "./img/new-faces/1.png" },
-        two:   { value: 2, color: "#ffffff", face: "./img/new-faces/2.png" },
-        three: { value: 3, color: "#ffffff", face: "./img/new-faces/3.png" },
-        four:  { value: 4, color: "#ffffff", face: "./img/new-faces/4.png" },
-        five:  { value: 5, color: "#ffffff", face: "./img/new-faces/5.png" },
+        one:   { value: 1, color: "#ffffff" },
+        two:   { value: 2, color: "#ffffff" },
+        three: { value: 3, color: "#ffffff" },
+        four:  { value: 4, color: "#ffffff" },
+        five:  { value: 5, color: "#ffffff" },
     };
 
     const shuffleSeeded = (arr, seed) => {
@@ -1067,6 +1198,9 @@ const exp = (function() {
             spinner_type: jsPsych.timelineVariable('spinner_type'),
             forced_outcomes: jsPsych.timelineVariable('forced_outcomes'),
         },
+        on_load: function() {
+            wheelsStarted = true;
+        },
         on_finish: function(data) {
             data.round = round;
             presentedOrder.push(data.spinner_type);
@@ -1077,14 +1211,14 @@ const exp = (function() {
         }
     };
 
-    // trial: liking DV (thumbs scale)
-    const likingMeasure = {
+    // trial: fun DV (thumbs scale)
+    const funMeasure = {
         type: jsPsychHtmlButtonResponse,
         stimulus: `<div class='parent liking-prompt'>
-            <p><strong>How much did you like that spinner?</strong></p>
+            <p><strong>How fun was that spinner?</strong></p>
         </div>`,
-        choices: likingLabels.slice(),
-        button_html: likingThumbButtons.slice(),
+        choices: funLabels.slice(),
+        button_html: funThumbButtons.slice(),
         margin_vertical: "8px",
         margin_horizontal: "10px",
         data: {
@@ -1098,8 +1232,8 @@ const exp = (function() {
             data.round = round;
             data.order = presentedOrder.length - 1;
             data.order_perm = presentedOrder.join("-");
-            data.liking = data.response + 1; // 1 = Really Don't Like … 5 = Really Like
-            data.liking_label = likingLabels[data.response];
+            data.fun = data.response + 1; // 1 = Really Not Fun … 5 = Really Fun
+            data.fun_label = funLabels[data.response];
         },
         post_trial_gap: 400,
     };
@@ -1129,14 +1263,14 @@ const exp = (function() {
         }
     };
 
-    // trial: happiness DV (clickable face scale)
-    const happinessMeasure = {
+    // trial: liking DV (clickable face scale)
+    const likingMeasure = {
         type: jsPsychHtmlButtonResponse,
         stimulus: `<div class='parent liking-prompt'>
-            <p><strong>How happy are you right now?</strong></p>
+            <p><strong>How much did you like that spinner?</strong></p>
         </div>`,
-        choices: happinessLabels.slice(),
-        button_html: happinessFaceButtons.slice(),
+        choices: likingLabels.slice(),
+        button_html: likingFaceButtons.slice(),
         margin_vertical: "8px",
         margin_horizontal: "10px",
         data: {
@@ -1150,8 +1284,39 @@ const exp = (function() {
             data.round = round;
             data.order = presentedOrder.length - 1;
             data.order_perm = presentedOrder.join("-");
-            data.happiness = data.response + 1; // 1 = Really Sad … 5 = Really Happy
-            data.happiness_label = happinessLabels[data.response];
+            data.liking = data.response + 1; // 1 = Really Don't Like … 5 = Really Like
+            data.liking_label = likingLabels[data.response];
+            let scoreArray = jsPsych.data.get().select('score').values;
+            let outcomesArray = jsPsych.data.get().select('outcomes').values;
+            data.score = scoreArray[scoreArray.length - 1];
+            data.outcomes = outcomesArray[outcomesArray.length - 1];
+        },
+        post_trial_gap: 400,
+    };
+
+    // trial: focus DV (clickable brain scale)
+    const focusMeasure = {
+        type: jsPsychHtmlButtonResponse,
+        stimulus: `<div class='parent liking-prompt'>
+            <p><strong>How focused were you during that spinner?</strong></p>
+        </div>`,
+        choices: focusLabels.slice(),
+        button_html: focusBrainButtons.slice(),
+        margin_vertical: "8px",
+        margin_horizontal: "10px",
+        data: {
+            spinner_type: jsPsych.timelineVariable('spinner_type'),
+        },
+        on_load: function() {
+            const group = document.getElementById("jspsych-html-button-response-btngroup");
+            if (group) group.classList.add("focus-brain-row");
+        },
+        on_finish: function(data) {
+            data.round = round;
+            data.order = presentedOrder.length - 1;
+            data.order_perm = presentedOrder.join("-");
+            data.focus = data.response + 1; // 1 = Really Not Focused … 5 = Really Focused
+            data.focus_label = focusLabels[data.response];
             let scoreArray = jsPsych.data.get().select('score').values;
             let outcomesArray = jsPsych.data.get().select('outcomes').values;
             data.score = scoreArray[scoreArray.length - 1];
@@ -1163,7 +1328,7 @@ const exp = (function() {
 
     // timeline: main task
     p.task = {
-        timeline: [spin, likingMeasure, flowMeasure, happinessMeasure],
+        timeline: [spin, funMeasure, flowMeasure, likingMeasure, focusMeasure],
         repetitions: 1,
         timeline_variables: wheels,
         randomize_order: true,
@@ -1248,6 +1413,88 @@ const exp = (function() {
 
 const SKIP_CONSENT = false;
 let skipEyeTracking = false;
+let skipToFirstWheel = false;
+let wheelsStarted = false;
+
+const markSkippable = (node) => {
+    if (Array.isArray(node)) return node.map(markSkippable);
+    if (!node || typeof node !== "object") return node;
+    // jsPsych only honors conditional_function on timeline nodes, so wrap leaf trials.
+    if (!node.timeline) {
+        return {
+            timeline: [node],
+            conditional_function: () => !skipToFirstWheel,
+        };
+    }
+    const next = Object.assign({}, node);
+    next.timeline = markSkippable(next.timeline);
+    const prevCond = next.conditional_function;
+    next.conditional_function = function() {
+        if (skipToFirstWheel) return false;
+        return typeof prevCond === "function" ? prevCond.call(this) : true;
+    };
+    if (typeof next.loop_function === "function") {
+        const prevLoop = next.loop_function;
+        next.loop_function = function(data) {
+            if (skipToFirstWheel) return false;
+            return prevLoop.call(this, data);
+        };
+    }
+    return next;
+};
+
+const jumpToFirstWheel = () => {
+    if (wheelsStarted || skipToFirstWheel) return;
+    skipToFirstWheel = true;
+    skipEyeTracking = true;
+    document.querySelectorAll("video").forEach((video) => {
+        try { video.pause(); } catch (_) {}
+    });
+
+    if (runMode == null) {
+        const input = document.getElementById("home-participant-id");
+        const chosen = document.querySelector('input[name="home-age-group"]:checked');
+        const id = ((input && input.value) || "").trim() || "test";
+        runMode = "full";
+        ageGroup = chosen ? chosen.value : "adult";
+        setSubject(id);
+        installStudyFocusGuard();
+    }
+
+    try {
+        jsPsych.finishTrial({ skipped_to_wheels: true });
+    } catch (_) {}
+};
+
+const installHoldSkipToWheels = () => {
+    if (document.getElementById("hold-skip-zone")) return;
+    const zone = document.createElement("div");
+    zone.id = "hold-skip-zone";
+    zone.setAttribute("aria-hidden", "true");
+    document.documentElement.appendChild(zone);
+
+    let holdTimer = null;
+    const clearHold = () => {
+        if (holdTimer != null) {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+        }
+    };
+    const startHold = (e) => {
+        if (wheelsStarted) return;
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        clearHold();
+        holdTimer = setTimeout(() => {
+            holdTimer = null;
+            jumpToFirstWheel();
+        }, 2000);
+    };
+
+    zone.addEventListener("pointerdown", startHold);
+    zone.addEventListener("pointerup", clearHold);
+    zone.addEventListener("pointerleave", clearHold);
+    zone.addEventListener("pointercancel", clearHold);
+};
 
 const gazeTargetsFor = (trial) => {
     if (trial.type === jsPsychCanvasButtonResponse) {
@@ -1301,9 +1548,9 @@ const attachGaze = (node) => {
     return next;
 };
 
-const fullPath = [exp.soundCheck];
-if (!SKIP_CONSENT) fullPath.push(exp.consent);
-fullPath.push(
+const preTaskPath = [exp.soundCheck];
+if (!SKIP_CONSENT) preTaskPath.push(exp.consent);
+preTaskPath.push(
     exp.cameraInstructions,
     {
         timeline: [
@@ -1319,8 +1566,9 @@ fullPath.push(
     ...attachGaze([
         exp.sessionCode,
         exp.introVideo,
-        exp.happinessTraining,
+        exp.likingTraining,
         exp.thumbsTraining,
+        exp.focusTraining,
         exp.spinLearnTransition,
         exp.spinPractice,
         exp.playGameTransition,
@@ -1329,13 +1577,19 @@ fullPath.push(
         exp.facesTransition,
         exp.faceTraining,
         exp.faceCompare,
+    ])
+);
+
+const fullPath = [
+    ...markSkippable(preTaskPath),
+    ...attachGaze([
         exp.task,
         exp.chooseTransition,
         exp.bonusChoice,
         exp.bonusSpin,
     ]),
-    ...attachGaze([exp.outroVideo])
-);
+    ...attachGaze([exp.outroVideo]),
+];
 
 const timeline = [
     exp.home,
@@ -1350,3 +1604,4 @@ const timeline = [
 ];
 
 jsPsych.run(timeline);
+installHoldSkipToWheels();

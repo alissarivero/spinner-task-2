@@ -672,47 +672,56 @@
   filter: drop-shadow(0 2px 3px rgba(74, 15, 15, 0.6));
 }
 
-.score-board {
+.fish-tank {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  min-height: 120px;
-  width: min(920px, 95vw);
-  margin: auto;
-  border: 3px solid;
-  border-color: grey;
-  background: #ffffff;
-  margin-bottom: 48px;
-  padding: 12px 16px 16px;
+  width: min(460px, 86vw);
+  aspect-ratio: 1440 / 810;
+  height: auto;
+  margin: 4px auto 18px;
+  background: url("../img/empty tank.svg") center / 100% 100% no-repeat;
   box-sizing: border-box;
+  overflow: hidden;
 }
 
-.score-board-title {
-  position: static;
-  font-size: 22px;
-  margin-bottom: 10px;
+.fish-tank-water {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 28%;
+  bottom: 28%;
+  overflow: hidden;
 }
 
-.score-board-faces {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 56px;
-}
-
-.collected-face {
-  width: 52px;
-  height: 52px;
+.tank-fish {
+  position: absolute;
   object-fit: contain;
-  border: none;
-  border-radius: 0;
-  background: transparent;
+  pointer-events: none;
+  animation-name: tank-swim;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.tank-fish-flip {
+  transform: scaleX(-1);
+  animation-name: tank-swim-flip;
+}
+
+.tank-fish-flying {
+  position: fixed;
+  z-index: 40;
+  object-fit: contain;
+  pointer-events: none;
+  animation: none;
+}
+
+@keyframes tank-swim {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(10px, -7px); }
+}
+
+@keyframes tank-swim-flip {
+  0%, 100% { transform: scaleX(-1) translate(0, 0); }
+  50% { transform: scaleX(-1) translate(10px, -7px); }
 }
 
 .face-training-single {
@@ -743,13 +752,14 @@
 }
 
 /* prize faces teach: side-by-side row like happiness scale */
-#jspsych-html-button-response-btngroup.prize-face-row {
+#jspsych-html-button-response-btngroup.prize-face-row,
+.scale-teach-group.prize-fish-row {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: flex-start;
   gap: 8px 12px;
-  max-width: 720px;
+  max-width: 920px;
   margin: 0 auto;
 }
 
@@ -771,6 +781,43 @@
   width: 88px;
   height: 88px;
   object-fit: contain;
+}
+
+.prize-fish-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 2px 4px;
+  min-height: 72px;
+  max-width: 150px;
+}
+
+.prize-fish-icon {
+  display: block;
+  width: 46px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.prize-fish-group-1 .prize-fish-icon {
+  width: 72px;
+  height: 38px;
+}
+
+.fish-choice-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 6px;
+  width: 180px;
+  min-height: 90px;
+}
+
+.fish-choice-group .prize-fish-icon {
+  width: 52px;
+  height: 28px;
 }
 
 .prize-face-label {
@@ -955,7 +1002,7 @@
   justify-content: center;
   align-items: flex-start;
   gap: 8px 12px;
-  max-width: 720px;
+  max-width: 920px;
   margin: 0 auto;
 }
 
@@ -1087,6 +1134,72 @@
   line-height: 1.2;
   text-align: center;
   white-space: normal;
+}
+
+/* clickable focus brain scale */
+#jspsych-html-button-response-btngroup.focus-brain-row,
+.scale-teach-group.focus-brain-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 8px 12px;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.focus-brain-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 100px;
+  padding: 10px 8px;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+
+.focus-brain-btn:hover,
+.focus-brain-btn:focus {
+  border-color: #555;
+  background: rgba(0, 0, 0, 0.04);
+  transform: scale(1.05);
+  outline: none;
+}
+
+.focus-brain-icon {
+  display: block;
+  width: 88px;
+  height: 72px;
+  background-image: url("../img/focus_likert.png");
+  background-repeat: no-repeat;
+  background-size: 500% 100%;
+}
+
+.focus-brain-0 { background-position: 0% 0; }
+.focus-brain-1 { background-position: 25% 0; }
+.focus-brain-2 { background-position: 50% 0; }
+.focus-brain-3 { background-position: 75% 0; }
+.focus-brain-4 { background-position: 100% 0; }
+
+.focus-brain-label {
+  display: block;
+  max-width: 110px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+}
+
+.focus-person-img {
+  display: block;
+  width: min(280px, 70vw);
+  height: auto;
+  margin: 16px auto 0;
 }
 
 /* intro video — fullscreen embedded */
@@ -1423,6 +1536,17 @@
   margin: 0;
   color: #c62828;
   font-size: 13px;
+}
+
+#hold-skip-zone {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 80px;
+  height: 80px;
+  z-index: 40000;
+  background: transparent;
+  touch-action: none;
 }
 
 #study-focus-overlay {

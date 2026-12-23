@@ -1483,6 +1483,33 @@ html:-webkit-full-screen body {
   display: none;
 }
 
+/* adult bot check: white text on the white page, still present in the DOM */
+.bot-check {
+  margin: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.bot-check-text,
+.bot-check-input {
+  color: #fff;
+  background: #fff;
+  border-color: #fff;
+  caret-color: #fff;
+}
+
+.bot-check-input {
+  width: 100%;
+  max-width: 260px;
+  padding: 10px 12px;
+  font-size: 18px;
+  font-family: inherit;
+  text-align: center;
+  border: 1px solid #fff;
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+
 #sound-check-play {
   background-color: #ec407a;
   border-color: #d81b60;

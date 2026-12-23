@@ -95,6 +95,7 @@ const exp = (function() {
                     if (!id) input.focus();
                     return;
                 }
+                keepStudyFullscreen();
                 runMode = mode;
                 ageGroup = group;
                 setSubject(id);
@@ -1132,9 +1133,9 @@ const exp = (function() {
     };
 
     const FORCE_SEED = 42;
-    const highForced = buildForcedOrder([5, 4, 2, 1], 12, FORCE_SEED);
-    const mediumForced = buildForcedOrder([4, 2], 12, FORCE_SEED + 1);
-    const half51Forced = buildForcedOrder([5, 1], 12, FORCE_SEED + 2);
+    const highForced = buildForcedOrder([5, 4, 2, 1], 8, FORCE_SEED);
+    const mediumForced = buildForcedOrder([4, 2], 8, FORCE_SEED + 1);
+    const half51Forced = buildForcedOrder([5, 1], 8, FORCE_SEED + 2);
     jsPsych.data.addProperties({
         high_outcome_order: highForced.join("-"),
         medium_outcome_order: mediumForced.join("-"),
@@ -1190,6 +1191,8 @@ const exp = (function() {
                 jsPsych.timelineVariable('forced_outcomes'));
         },
         canvas_size: [500, 500],
+        min_spins: 4,
+        max_spins: 8,
         score: function() {
             return scoreTracker
         },
@@ -1418,6 +1421,28 @@ let skipEyeTracking = false;
 let skipToFirstWheel = false;
 let wheelsStarted = false;
 
+const enterStudyFullscreen = () => {
+    const root = document.documentElement;
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    const req = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (!req) return;
+    try {
+        const result = req.call(root);
+        if (result && typeof result.catch === "function") result.catch(() => {});
+    } catch (_) {}
+};
+
+const keepStudyFullscreen = () => {
+    enterStudyFullscreen();
+    if (window.__studyFullscreenKeep) return;
+    window.__studyFullscreenKeep = true;
+    document.addEventListener("pointerdown", () => {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+            enterStudyFullscreen();
+        }
+    }, true);
+};
+
 const markSkippable = (node) => {
     if (Array.isArray(node)) return node.map(markSkippable);
     if (!node || typeof node !== "object") return node;
@@ -1447,6 +1472,7 @@ const markSkippable = (node) => {
 
 const jumpToFirstWheel = () => {
     if (wheelsStarted || skipToFirstWheel) return;
+    keepStudyFullscreen();
     skipToFirstWheel = true;
     skipEyeTracking = true;
     const zone = document.getElementById("hold-skip-zone");
@@ -1487,6 +1513,7 @@ const installHoldSkipToWheels = () => {
     const startHold = (e) => {
         if (wheelsStarted) return;
         if (e.pointerType === "mouse" && e.button !== 0) return;
+        keepStudyFullscreen();
         clearHold();
         holdTimer = setTimeout(() => {
             holdTimer = null;

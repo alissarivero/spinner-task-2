@@ -599,50 +599,40 @@ const preloadGoldfish = () => {
 const sectorsNeedFish = (sectors) =>
   Array.isArray(sectors) && sectors.some((s) => s && s.value > 0);
 
-// Place `count` goldfish along the outer arc of a wedge, plus a gold numeral
-// toward the hub. Coordinates are relative to the wheel center; `midAng` is
+// Place `count` same-size goldfish in one arc along the outer rim, matching
+// the mockup. Coordinates are relative to the wheel center; `midAng` is
 // the wedge bisector in canvas radians (0 = east, clockwise).
-const drawWedgePrize = (ctx, count, midAng, arc, drawRadius, canvasSize, highlight) => {
+const drawWedgePrize = (ctx, count, midAng, arc, drawRadius, canvasSize, highlight, drawNumber) => {
   const img = goldfishImage.img;
   if (!count || !img || !img.complete || img.naturalWidth <= 0) return;
 
-  const fishW = canvasSize * (count >= 5 ? 0.108 : count >= 4 ? 0.118 : count >= 3 ? 0.132 : count >= 2 ? 0.15 : 0.20);
+  const fishW = canvasSize * 0.092;
   const fishH = fishW * (img.naturalHeight / img.naturalWidth);
-  const pad = arc * 0.16;
+  const pad = arc * 0.10;
   const start = midAng - arc / 2 + pad;
   const sweep = Math.max(0.001, arc - 2 * pad);
-  const slots = [];
-  if (count <= 3) {
-    for (let k = 0; k < count; k++) {
-      slots.push({ ring: 0, t: count === 1 ? 0.36 : k / (count - 1) });
-    }
-  } else if (count === 4) {
-    slots.push({ ring: 0, t: 0.12 }, { ring: 0, t: 0.40 }, { ring: 0, t: 0.68 }, { ring: 1, t: 0.88 });
-  } else {
-    slots.push(
-      { ring: 0, t: 0.06 }, { ring: 0, t: 0.30 }, { ring: 0, t: 0.54 }, { ring: 0, t: 0.78 },
-      { ring: 1, t: 0.92 }
-    );
-  }
+  const fishR = drawRadius * 0.75;
 
-  for (const slot of slots) {
-    const a = start + slot.t * sweep;
-    const fishR = drawRadius * (slot.ring ? 0.56 : 0.74);
+  for (let k = 0; k < count; k++) {
+    const t = count === 1 ? 0.5 : k / (count - 1);
+    const a = start + t * sweep;
     ctx.save();
     ctx.translate(Math.cos(a) * fishR, Math.sin(a) * fishR);
     ctx.drawImage(img, -fishW / 2, -fishH / 2, fishW, fishH);
     ctx.restore();
   }
 
-  const numR = drawRadius * 0.38;
-  ctx.save();
-  ctx.translate(Math.cos(midAng) * numR, Math.sin(midAng) * numR);
-  ctx.fillStyle = "#c8962e";
-  ctx.font = `700 ${Math.round(canvasSize * 0.13)}px Georgia, "Times New Roman", serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(String(count), 0, 0);
-  ctx.restore();
+  if (drawNumber !== false) {
+    const numR = drawRadius * 0.38;
+    ctx.save();
+    ctx.translate(Math.cos(midAng) * numR, Math.sin(midAng) * numR);
+    ctx.fillStyle = "#c8962e";
+    ctx.font = `700 ${Math.round(canvasSize * 0.13)}px Georgia, "Times New Roman", serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(count), 0, 0);
+    ctx.restore();
+  }
 
   if (highlight) {
     ctx.save();
@@ -1121,7 +1111,7 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
   };
 
   // Where the needle and wheel are depends on window size, zoom, scrolling, and
-  // the fish tank above the wheel, so the layout is re-measured and a
+  // the fish tank under the wheel, so the layout is re-measured and a
   // new entry is logged (with its time) whenever any of it changes.
   // needle: #spin is a zero-size anchor on the rim; its red ::after flapper is
   // rotated 180deg about that anchor, so it hangs straight down from it
@@ -1328,8 +1318,49 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
     return { nextVel, delta: (vel - nextVel) / FRICTION_K };
   };
 
+  // Prize numerals sit in an overlay so they stay upright while the canvas spins.
+  const prizeNumberLayer = (() => {
+    if (!sectorsNeedFish(sectors)) return null;
+    const host = canvas.parentElement;
+    if (!host) return null;
+    const layer = document.createElement("div");
+    layer.className = "wheel-prize-numbers";
+    layer.setAttribute("aria-hidden", "true");
+    sectors.forEach((sector) => {
+      const el = document.createElement("div");
+      el.className = "wheel-prize-number";
+      el.textContent = String(sector.value);
+      layer.appendChild(el);
+    });
+    host.appendChild(layer);
+    return layer;
+  })();
+
+  const placePrizeNumbers = (deg) => {
+    if (!prizeNumberLayer || !canvas.isConnected) return;
+    const host = canvas.parentElement;
+    if (!host) return;
+    const hostBox = host.getBoundingClientRect();
+    const canvasBox = canvas.getBoundingClientRect();
+    const cx = (canvasBox.left + canvasBox.right) / 2 - hostBox.left;
+    const cy = (canvasBox.top + canvasBox.bottom) / 2 - hostBox.top;
+    const size = canvas.offsetWidth;
+    const r = (size / 2) * (drawRadius / rad) * 0.38;
+    const fontPx = Math.round(size * 0.13);
+    const kids = prizeNumberLayer.children;
+    for (let i = 0; i < tot; i++) {
+      const midDeg = (i + 0.5) * (360 / tot) + deg;
+      const a = (midDeg * Math.PI) / 180;
+      const el = kids[i];
+      el.style.left = cx + Math.cos(a) * r + "px";
+      el.style.top = cy + Math.sin(a) * r + "px";
+      el.style.fontSize = fontPx + "px";
+    }
+  };
+
   const render = (deg) => {
     canvas.style.transform = `rotate(${deg}deg)`;
+    placePrizeNumbers(deg);
   };
 
   const rand = (m, M) => Math.random() * (M - m) + m;
@@ -1412,7 +1443,8 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
         arc,
         drawRadius,
         canvas.width,
-        isLanding && i === highlightIndex
+        isLanding && i === highlightIndex,
+        false
       );
       ctx.restore();
     }
@@ -1679,6 +1711,7 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
     wheelX = canvas.getBoundingClientRect()['x'] + wheelWidth / 2;
     wheelY = canvas.getBoundingClientRect()['y'] + wheelHeight / 2;
     measureGeometry();
+    placePrizeNumbers(oldAngle);
   };
 
   spinnerData.isSpinning = false;
@@ -1702,12 +1735,16 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
     if (distractorLayer && distractorLayer.childElementCount === 0) {
       distractorLayer.remove();
     }
+    if (prizeNumberLayer && prizeNumberLayer.parentNode) {
+      prizeNumberLayer.remove();
+    }
   };
 
   const ready = sectorsNeedFish(sectors) ? preloadGoldfish() : Promise.resolve();
   ready.then(() => {
     if (!active) return;
     drawSector(sectors, null);
+    placePrizeNumbers(oldAngle);
     // first sight of the wedges — spin 1's "wedges_visible" moment
     beginSpinPhase();
     fireTrigger("wedges_visible");

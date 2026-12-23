@@ -69,7 +69,7 @@ var jsPsychCanvasButtonResponse = (function (jspsych) {
           max_spins: {
               type: jspsych.ParameterType.INT,
               pretty_name: "Max spins",
-              default: 12,
+              default: 8,
           },
           /** If false, hide the fish tank. */
           show_score_board: {
@@ -105,11 +105,6 @@ var jsPsychCanvasButtonResponse = (function (jspsych) {
           // create canvas
           var html =
               '<button type="button" id="spinner-round-stop" class="spinner-round-stop" hidden disabled><span class="spinner-round-stop-label">Next</span><span class="spinner-round-stop-arrow" aria-hidden="true"></span></button>' +
-              (showScoreBoard
-                ? '<div class="fish-tank" id="fish-tank" aria-label="Fish tank">' +
-                  '<div class="fish-tank-water" id="fish-tank-water"></div>' +
-                  "</div>"
-                : "") +
               (promptAbove ? promptHtml : "") +
               '<div id="jspsych-canvas-button-response-stimulus">' +
                 '<div class="spinner-base" aria-hidden="true"></div>' +
@@ -119,7 +114,12 @@ var jsPsychCanvasButtonResponse = (function (jspsych) {
                 trial.canvas_size[1] +
                 '"></canvas>' +
                 '<div id="spin"></div>' +
-              "</div>";
+              "</div>" +
+              (showScoreBoard
+                ? '<div class="fish-tank" id="fish-tank" aria-label="Fish tank">' +
+                  '<div class="fish-tank-water" id="fish-tank-water"></div>' +
+                  "</div>"
+                : "");
 
           //show prompt if there is one (below wheel by default)
           if (!promptAbove && trial.prompt !== null) {
@@ -131,7 +131,7 @@ var jsPsychCanvasButtonResponse = (function (jspsych) {
           let c = document.getElementById("jspsych-canvas-stimulus");
           const stopBtn = document.getElementById("spinner-round-stop");
           const minSpins = trial.min_spins != null ? trial.min_spins : 4;
-          const maxSpins = trial.max_spins != null ? trial.max_spins : 12;
+          const maxSpins = trial.max_spins != null ? trial.max_spins : 8;
           const hideNext = minSpins >= maxSpins;
 
           // store data

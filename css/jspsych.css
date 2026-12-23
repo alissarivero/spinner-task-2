@@ -311,11 +311,29 @@
  * This stylesheet provides minimal styling to make jsPsych
  * experiments look polished without any additional styles.
  */
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+}
+
+html:fullscreen,
+html:-webkit-full-screen,
+html:fullscreen body,
+html:-webkit-full-screen body {
+  width: 100%;
+  height: 100%;
+  background: #fff;
+}
+
 /* Container holding jsPsych content */
 .jspsych-display-element {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  min-height: 100vh;
+  width: 100%;
 }
 
 .jspsych-display-element:focus {
@@ -618,6 +636,23 @@
     0 2px 6px rgba(0, 0, 0, 0.18);
 }
 
+.wheel-prize-numbers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.wheel-prize-number {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: #c8962e;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
 /* pointer — rim anchor at top (270°), flapper tip toward hub */
 #spin {
   position: absolute;
@@ -677,7 +712,7 @@
   width: min(460px, 86vw);
   aspect-ratio: 1440 / 810;
   height: auto;
-  margin: 4px auto 18px;
+  margin: 28px auto 8px;
   background: url("../img/empty tank.svg") center / 100% 100% no-repeat;
   box-sizing: border-box;
   overflow: hidden;
@@ -879,15 +914,15 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  padding: 8px 14px;
-  font-size: 14px;
+  padding: 6px 10px;
+  font-size: 13px;
   font-family: inherit;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.1;
-  color: #fff;
-  background: #c62828;
-  border: 1px solid #9a1f1f;
-  border-radius: 4px;
+  color: #222;
+  background: #fff;
+  border: 1px solid #222;
+  border-radius: 3px;
   cursor: pointer;
 }
 
@@ -902,11 +937,11 @@
   margin-top: 2px;
   border-top: 7px solid transparent;
   border-bottom: 7px solid transparent;
-  border-left: 12px solid #fff;
+  border-left: 12px solid #222;
 }
 
 .spinner-round-stop:hover:not(:disabled) {
-  background: #b71c1c;
+  background: #f3f3f3;
 }
 
 .spinner-round-stop:disabled {

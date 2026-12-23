@@ -1200,6 +1200,8 @@ const exp = (function() {
         },
         on_load: function() {
             wheelsStarted = true;
+            const zone = document.getElementById("hold-skip-zone");
+            if (zone) zone.classList.add("is-inactive");
         },
         on_finish: function(data) {
             data.round = round;
@@ -1447,6 +1449,8 @@ const jumpToFirstWheel = () => {
     if (wheelsStarted || skipToFirstWheel) return;
     skipToFirstWheel = true;
     skipEyeTracking = true;
+    const zone = document.getElementById("hold-skip-zone");
+    if (zone) zone.classList.add("is-inactive");
     document.querySelectorAll("video").forEach((video) => {
         try { video.pause(); } catch (_) {}
     });

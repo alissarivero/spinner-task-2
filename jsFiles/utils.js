@@ -1129,25 +1129,39 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
     const minX = DISTRACTOR_EDGE + half;
     const maxX = window.innerWidth - DISTRACTOR_EDGE - half;
     const minY = DISTRACTOR_EDGE + half;
-    const maxY = window.innerHeight - DISTRACTOR_EDGE - half;
+    // keep the whole shape above the spinner
+    const maxY = Math.min(
+      window.innerHeight - DISTRACTOR_EDGE - half,
+      wheel.top - DISTRACTOR_WHEEL_GAP - half
+    );
+    const choice = document.getElementById("spinner-choice");
+    const choiceRect = choice && !choice.hidden ? choice.getBoundingClientRect() : null;
+    const choicePad = 16 + half;
+    const inChoice = (x, y) => choiceRect && choiceRect.width > 0 &&
+      x > choiceRect.left - choicePad && x < choiceRect.right + choicePad &&
+      y > choiceRect.top - choicePad && y < choiceRect.bottom + choicePad;
+    const blocked = (x, y) =>
+      y > maxY || Math.hypot(x - cx, y - cy) < wheelKeepOut || inTray(x, y) || inChoice(x, y);
     let fallback = null;
-    for (let i = 0; i < 300; i++) {
-      const x = rand(minX, maxX);
-      const y = rand(minY, maxY);
-      if (Math.hypot(x - cx, y - cy) < wheelKeepOut || inTray(x, y)) continue;
-      if (!lastDistractorSpot ||
-          Math.hypot(x - lastDistractorSpot.x, y - lastDistractorSpot.y) >= DISTRACTOR_MIN_MOVE) {
-        return { x, y };
+    if (maxY >= minY) {
+      for (let i = 0; i < 300; i++) {
+        const x = rand(minX, maxX);
+        const y = rand(minY, maxY);
+        if (blocked(x, y)) continue;
+        if (!lastDistractorSpot ||
+            Math.hypot(x - lastDistractorSpot.x, y - lastDistractorSpot.y) >= DISTRACTOR_MIN_MOVE) {
+          return { x, y };
+        }
+        if (!fallback) fallback = { x, y };
       }
-      if (!fallback) fallback = { x, y };
     }
-    // tiny windows: drop the move-away rule first, then settle for the
-    // corner farthest from the wheel that isn't under the tray
+    // tiny windows: drop the move-away rule first, then settle for a top
+    // corner that stays above the wheel and clear of the tank or buttons
     if (fallback) return fallback;
-    const corners = [[minX, minY], [maxX, minY], [minX, maxY], [maxX, maxY]]
-      .filter(([x, y]) => !inTray(x, y))
+    const corners = [[minX, minY], [maxX, minY], [(minX + maxX) / 2, minY]]
+      .filter(([x, y]) => !blocked(x, y))
       .sort((a, b) => Math.hypot(b[0] - cx, b[1] - cy) - Math.hypot(a[0] - cx, a[1] - cy));
-    const [x, y] = corners.length ? corners[0] : [maxX, maxY];
+    const [x, y] = corners.length ? corners[0] : [(minX + maxX) / 2, minY];
     return { x, y };
   };
 
@@ -1425,8 +1439,15 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
         beginSpinPhase();
         fireTrigger("wedges_visible");
       }
-      // still holding space after landing — resume pacing without a re-press
-      if (spaceHeld) {
+      // after the minimum spins, wait for Spin again / Next wheel
+      if (
+        spinnerData.choiceButtons &&
+        spinnerData.outcomes.length >= spinnerData.minSpins &&
+        (spinnerData.maxSpins == null || spinnerData.outcomes.length < spinnerData.maxSpins)
+      ) {
+        spinnerData.awaitingChoice = true;
+      } else if (spaceHeld) {
+        // still holding space after landing — resume pacing without a re-press
         startSpin(true);
       }
     }, waitMs);
@@ -1535,6 +1556,7 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
   // resumed: started because space was still held when the last landing ended
   const startSpin = (resumed = false) => {
     if (!active || isSpinning || isLanding) return;
+    if (spinnerData.awaitingChoice) return;
     if (spinnerData.maxSpins != null && spinnerData.outcomes.length >= spinnerData.maxSpins) return;
     measureGeometry();
     currentSpin = {
@@ -1586,6 +1608,7 @@ const createSpinner = function(canvas, spinnerData, score, sectors, spinnerType,
     if (!active) return;
     if (e.code !== "Space" && e.key !== " ") return;
     e.preventDefault();
+    if (spinnerData.awaitingChoice) return;
     spaceHeld = true;
     if (holdStartTs == null) {
       holdStartTs = performance.now();

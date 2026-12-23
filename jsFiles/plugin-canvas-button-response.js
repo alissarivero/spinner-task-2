@@ -137,6 +137,15 @@ var jsPsychCanvasButtonResponse = (function (jspsych) {
           const minSpins = trial.min_spins != null ? trial.min_spins : 4;
           const maxSpins = trial.max_spins != null ? trial.max_spins : 8;
           const hideNext = minSpins >= maxSpins;
+          if (!hideNext) {
+              display_element.insertAdjacentHTML(
+                  "afterbegin",
+                  '<div id="spinner-choice" class="spinner-choice" hidden>' +
+                    '<button type="button" id="spinner-spin-again" class="spinner-choice-btn">Spin again</button>' +
+                    '<button type="button" id="spinner-next-wheel" class="spinner-choice-btn">Next wheel</button>' +
+                  "</div>"
+              );
+          }
 
           // store data
           let spinnerData = {
@@ -150,6 +159,9 @@ var jsPsychCanvasButtonResponse = (function (jspsych) {
             isSpinning: false,
             cleanup: null,
             maxSpins: maxSpins,
+            minSpins: minSpins,
+            choiceButtons: !hideNext,
+            awaitingChoice: false,
           };
           trial.stimulus(c, spinnerData);
 
@@ -162,6 +174,7 @@ var jsPsychCanvasButtonResponse = (function (jspsych) {
               if (ending) return;
               ending = true;
               if (spinnerData.cleanup) spinnerData.cleanup();
+              window.removeEventListener("resize", placeChoice);
               // kill any remaining setTimeout handlers
               this.jsPsych.pluginAPI.clearAllTimeouts();
               // gather the data to store for the trial
@@ -191,54 +204,80 @@ var jsPsychCanvasButtonResponse = (function (jspsych) {
               display_element.querySelector("#jspsych-canvas-button-response-stimulus").className +=
                   " responded";
               if (stopBtn) stopBtn.disabled = true;
+              const choice = document.getElementById("spinner-choice");
+              if (choice) choice.hidden = true;
               if (trial.response_ends_trial) {
                   end_trial();
               }
           }
 
-          const tryEnableStop = () => {
-              if (!stopBtn || ending) return;
-              if (hideNext) {
-                  stopBtn.hidden = true;
-                  stopBtn.disabled = true;
-                  return;
-              }
-              const canStop =
-                  spinnerData.outcomes.length >= minSpins &&
-                  !spinnerData.isSpinning;
-              if (canStop) {
-                  stopBtn.hidden = false;
-                  stopBtn.disabled = false;
-              } else if (spinnerData.outcomes.length < minSpins) {
-                  stopBtn.hidden = true;
-                  stopBtn.disabled = true;
-              } else {
-                  // min+ spins but currently spinning — keep visible, disable until idle
-                  stopBtn.hidden = false;
-                  stopBtn.disabled = true;
-              }
+          const choiceEl = document.getElementById("spinner-choice");
+          const spinAgainBtn = document.getElementById("spinner-spin-again");
+          const nextWheelBtn = document.getElementById("spinner-next-wheel");
+
+          const placeChoice = () => {
+              if (!choiceEl || choiceEl.hidden) return;
+              const wheel = document.getElementById("jspsych-canvas-button-response-stimulus");
+              const tank = document.getElementById("fish-tank");
+              if (!wheel) return;
+              const wheelTop = wheel.getBoundingClientRect().top;
+              const tankTop = tank ? tank.getBoundingClientRect().top : wheelTop;
+              const top = Math.min(wheelTop, tankTop) - choiceEl.offsetHeight - 16;
+              choiceEl.style.top = Math.max(12, top) + "px";
           };
 
-          // keep spacebar for spinning, not for activating Stop
-          stopBtn.addEventListener("keydown", (e) => {
+          const tryEnableStop = () => {
+              if (ending) return;
+              if (stopBtn) {
+                  stopBtn.hidden = true;
+                  stopBtn.disabled = true;
+              }
+              if (!choiceEl || hideNext) return;
+              const canChoose =
+                  spinnerData.awaitingChoice &&
+                  spinnerData.outcomes.length >= minSpins &&
+                  spinnerData.outcomes.length < maxSpins &&
+                  !spinnerData.isSpinning;
+              choiceEl.hidden = !canChoose;
+              if (canChoose) placeChoice();
+          };
+
+          const keepSpaceForSpin = (e) => {
               if (e.code === "Space" || e.key === " ") e.preventDefault();
-          });
+          };
+          if (spinAgainBtn) spinAgainBtn.addEventListener("keydown", keepSpaceForSpin);
+          if (nextWheelBtn) nextWheelBtn.addEventListener("keydown", keepSpaceForSpin);
 
-          stopBtn.addEventListener("click", () => {
-              if (stopBtn.disabled || ending || hideNext) return;
-              if (spinnerData.outcomes.length < minSpins) return;
-              if (spinnerData.isSpinning) return;
-              stopBtn.disabled = true;
-              clearInterval(waitForEnd);
-              setTimeout(after_response, 300);
-          });
+          if (spinAgainBtn) {
+              spinAgainBtn.addEventListener("click", () => {
+                  if (ending || hideNext || !spinnerData.awaitingChoice) return;
+                  if (spinnerData.isSpinning) return;
+                  spinnerData.awaitingChoice = false;
+                  if (choiceEl) choiceEl.hidden = true;
+              });
+          }
 
-          // end trial at max spins, update Stop button availability
+          if (nextWheelBtn) {
+              nextWheelBtn.addEventListener("click", () => {
+                  if (ending || hideNext || !spinnerData.awaitingChoice) return;
+                  if (spinnerData.outcomes.length < minSpins) return;
+                  if (spinnerData.isSpinning) return;
+                  spinnerData.awaitingChoice = false;
+                  if (choiceEl) choiceEl.hidden = true;
+                  clearInterval(waitForEnd);
+                  setTimeout(after_response, 300);
+              });
+          }
+
+          window.addEventListener("resize", placeChoice);
+
+          // end trial at max spins, update choice button availability
           const waitForEnd = setInterval(function() {
             tryEnableStop();
             if (spinnerData.outcomes.length >= maxSpins && !spinnerData.isSpinning) {
               clearInterval(waitForEnd);
-              stopBtn.disabled = true;
+              if (choiceEl) choiceEl.hidden = true;
+              if (stopBtn) stopBtn.disabled = true;
               setTimeout(after_response, 1000);
             }
           }, 100);

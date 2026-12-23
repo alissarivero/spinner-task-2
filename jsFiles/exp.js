@@ -439,7 +439,7 @@ const exp = (function() {
 
             video.addEventListener("ended", endVideo);
             video.addEventListener("timeupdate", () => {
-                if (video.currentTime >= 3.53) endVideo();
+                if (video.currentTime >= 3.75) endVideo();
             });
             if (startBtn) {
                 startBtn.addEventListener("click", beginPlayback);
